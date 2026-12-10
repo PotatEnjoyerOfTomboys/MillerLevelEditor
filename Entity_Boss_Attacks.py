@@ -1,7 +1,11 @@
 import random
+import math
+
 import Fun
 import Bullets
 import Particles
+import Skills
+import Items
 
 from Entity import start_up_lag_handler
 
@@ -821,3 +825,474 @@ def curtis_inverted_flower_volley(self, entities, bullets):
     else:
         self.weapon.free_var["War angle"] = self.aim_angle + 30
         self.weapon.free_var["Peace angle"] = self.aim_angle - 30
+
+
+# |No Name TSS Bosses|--------------------------------------------------------------------------------------------------
+def kid_bouncing(self, entities, level):
+    self.free_var["Bonce mechanic"]["Timer"] = 1200
+    self.free_var["Bonce mechanic"]["Angle"] = self.angle
+    self.free_var["Bonce mechanic"]["Wall bump"] = 0
+    self.weapon.ammo -= 1
+
+    Bullets.spawn_bullet(
+        self, entities, Bullets.ExplosionSecondary,
+        [self.pos[0], self.pos[1]], 0, [0, 0, 16, 10, {"Duration": 10,
+                        "Growth": 3,
+                        "Damage mod": 1}])
+
+
+def kid_pattern_1(self, entities, level):
+    Fun.play_sound("Rifle", "SFX")
+    start_pos = Fun.move_with_vel_angle(self.pos, 20, self.aim_angle)
+    for count, bullet_pos_mod in enumerate([
+        [20, self.aim_angle - 75],
+        [10, self.aim_angle - 60],
+        [20, self.aim_angle - 45],
+        [10, self.aim_angle - 30],
+        [20, self.aim_angle - 15],
+        [10, self.aim_angle],
+        [20, self.aim_angle + 15],
+        [10, self.aim_angle + 30],
+        [20, self.aim_angle + 45],
+        [10, self.aim_angle + 60],
+        [20, self.aim_angle + 75],
+    ]):
+        Bullets.spawn_bullet(
+            self, entities, Bullets.Bullet,
+            Fun.move_with_vel_angle(start_pos, bullet_pos_mod[0], bullet_pos_mod[1]),
+            bullet_pos_mod[1],
+            self.weapon.bullet_info)
+
+    self.no_shoot_state = self.weapon.fire_rate
+    self.weapon.ammo -= 1
+
+
+def kid_pattern_2(self, entities, level):
+    Fun.play_sound("Rifle 2", "SFX")
+    start_pos = Fun.move_with_vel_angle(self.pos, 20, self.aim_angle)
+    for count, bullet_pos_mod in enumerate([
+        [10, self.aim_angle - 40],
+        [10, self.aim_angle - 20],
+        [10, self.aim_angle],
+        [10, self.aim_angle + 20],
+        [10, self.aim_angle + 40],
+    ]):
+        Bullets.spawn_bullet(
+            self, entities, Bullets.Bullet,
+            Fun.move_with_vel_angle(start_pos, bullet_pos_mod[0], bullet_pos_mod[1]),
+            bullet_pos_mod[1],
+            self.weapon.bullet_info)
+        entities["bullets"][-1].radius *= 2
+        entities["bullets"][-1].speed *= 1.7
+
+    self.no_shoot_state = self.weapon.fire_rate
+    self.weapon.ammo -= 1
+
+
+
+def heaviest_long_burst(self, entities, level):
+    if start_up_lag_handler(self, self.weapon.fire_rate * 20):
+        # End the attack
+        self.free_var["Next attack"] = ["Long Burst", "Short Burst", "Short Burst"][random.randint(0, 2)]
+        self.no_shoot_state = 20
+        self.free_var["Burst count"] += 1
+
+        if self.free_var["Burst count"] % 7 == 0:
+            self.free_var["Next attack"] = "Grenades"
+        if self.name == "Heaviest Trooper, again":
+            self.vel = Fun.move_with_vel_angle([0, 0], 10, self.angle)
+            if random.random() < 0.4:
+                self.free_var["Next attack"] = "Phase 2 Burst"
+    else:
+        temp = self.free_var["Startup lag"]
+        if temp % (self.weapon.fire_rate * 2) == 0:
+            value = [3, -6, 9, -12, 15, -18, 21, -24, 27, -30][temp // self.weapon.fire_rate // 2 - 1]
+            self.free_var["Gun angles"]["Left"] += value
+            self.free_var["Gun angles"]["Right"] -= value
+
+            bullet_info = self.weapon.bullet_info
+            for x in ["Left", "Right"]:
+                pos = Fun.move_with_vel_angle(self.pos, 7, self.free_var["Gun angles"][x])
+                Bullets.spawn_bullet(
+                    self, entities, Bullets.Bullet, pos, self.free_var["Gun angles"][x],
+                    bullet_info)
+
+            Fun.play_sound(self.weapon.gunshot_sound, "SFX")
+    #
+
+
+def heaviest_short_burst(self, entities, level):
+    if start_up_lag_handler(self, self.weapon.fire_rate * 12):
+        # End the attack
+        self.free_var["Next attack"] = ["Long Burst", "Long Burst", "Short Burst"][random.randint(0, 2)]
+        self.no_shoot_state = 20
+        self.free_var["Burst count"] += 1
+
+        if self.free_var["Burst count"] % 7 == 0:
+            self.free_var["Next attack"] = "Grenades"
+        if self.name == "Heaviest Trooper, again":
+            self.vel = Fun.move_with_vel_angle([0, 0], 10, self.angle)
+            if random.random() < 0.4:
+                self.free_var["Next attack"] = "Phase 2 Burst"
+    else:
+        temp = self.free_var["Startup lag"]
+        if temp % (self.weapon.fire_rate * 3) == 0:
+            value = [-10, 10, 10, 10][temp // self.weapon.fire_rate // 3 - 1]
+            self.free_var["Gun angles"]["Left"] -= value
+            self.free_var["Gun angles"]["Right"] += value
+
+            bullet_info = self.weapon.bullet_info
+            for x in ["Left", "Right"]:
+                pos = Fun.move_with_vel_angle(self.pos, 7, self.free_var["Gun angles"][x])
+
+                Bullets.spawn_bullet(
+                    self, entities, Bullets.Bullet, pos, self.free_var["Gun angles"][x],
+                    bullet_info)
+            Fun.play_sound(self.weapon.gunshot_sound, "SFX")
+
+
+def heaviest_phase_2_burst(self, entities, level):
+    if start_up_lag_handler(self, self.weapon.fire_rate * 90):
+        # End the attack
+        self.free_var["Next attack"] = ["Long Burst", "Short Burst", "Short Burst"][random.randint(0, 2)]
+        self.no_shoot_state = 20
+        self.free_var["Burst count"] += 1
+
+        if self.free_var["Burst count"] % 7 == 0:
+            self.free_var["Next attack"] = "Grenades"
+    else:
+        self.free_var["Next attack"] = "Phase 2 Burst"
+        temp = self.free_var["Startup lag"]
+        if temp % (self.weapon.fire_rate * 2) == 0:
+            value = [
+                45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45,
+                45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45,
+                45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45,
+                45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45,
+            ][temp // self.weapon.fire_rate // 2 - 1]
+
+            self.free_var["Gun angles"]["Left"] += value
+            self.free_var["Gun angles"]["Right"] -= value
+
+            bullet_info = self.weapon.bullet_info
+            for x in ["Left", "Right"]:
+                pos = Fun.move_with_vel_angle(self.pos, 7, self.free_var["Gun angles"][x])
+                Bullets.spawn_bullet(
+                    self, entities, Bullets.Bullet, pos, self.free_var["Gun angles"][x],
+                    bullet_info)
+
+            Fun.play_sound(self.weapon.gunshot_sound, "SFX")
+    #
+
+
+def heaviest_kick(self, entities, level):
+    self.free_var["Next attack"] = ["Long Burst", "Short Burst"][random.randint(0, 1)]
+    self.no_shoot_state = 20
+
+    pos = Fun.move_with_vel_angle(self.pos, 20, self.angle)
+    Fun.play_sound("Hitting 2", "SFX")
+    self.kicking = True
+    self.no_shoot_state += 15
+    boost_vel = 4
+
+    self.vel = Fun.move_with_vel_angle(self.vel, boost_vel, self.angle)
+    # Visual effect
+    for x in range(4):
+        angle = self.angle - 15 - 3.25 * 2 + x * 7.5 * 2
+        entities["particles"].append(
+            Particles.RandomParticle2(
+                Fun.move_with_vel_angle([pos[0], pos[1]], 4, angle), Fun.RED, 3, 8, angle))
+
+    Bullets.spawn_bullet(
+        self, entities, Bullets.Melee, pos, self.angle,
+        [0, 1, 25, 5, {"Always Counter": True}])
+
+    bullet = entities["bullets"][-1]
+    bullet.wall_physics = Fun.none
+    self.free_var["Burst count"] += 1
+
+
+def heaviest_grenades(self, entities, level):
+    entities["particles"].append(Particles.GrowingCircle(self.pos, Fun.RED, 0, 1, self.free_var['Startup lag'] * 2, 5))
+    if start_up_lag_handler(self, 60):
+        for x in range(2):
+            Bullets.spawn_bullet(
+                self, entities, Bullets.Melee, [self.pos[0], self.pos[1]], self.aim_angle + random.randint(-30, 30),
+                [4, 100, 4, 20, {"Shrapnel": {"Amount of Bullets": 16,
+                                              "Speed": 4.4, "Duration": 160, "Radius": 8,
+                                              "Damage": 10,
+                                              "Bullet property": {"Piercing": True, "Smoke": False}
+                                              }}])
+        self.no_shoot_state = 90
+        Fun.play_sound("Attack big", "SFX")
+        self.free_var["Next attack"] = ["Long Burst", "Short Burst"][random.randint(0, 1)]
+    # elif self.free_var['Startup lag'] == 1:
+
+
+def magician_power_grid(self, entities, level):
+    base_pos = Fun.move_with_vel_angle(self.pos, 90, self.angle - 180)
+    for y in [90, -90]:
+        mod_pos = [base_pos[0], base_pos[1]]
+        mod_pos = Fun.move_with_vel_angle(mod_pos, 20, self.angle + y)
+        for x in range(6):
+            entities["particles"].append(
+                Particles.LineParticle(mod_pos, Fun.RED, 1, 3 * self.free_var['Startup lag'], self.angle, width=2))
+
+            mod_pos = Fun.move_with_vel_angle(mod_pos, 40, self.angle + y)
+    if start_up_lag_handler(self, 120):
+
+        Fun.play_sound("Magician 2", "SFX")
+        for y in [90, -90]:
+            mod_pos = [base_pos[0], base_pos[1]]
+            mod_pos = Fun.move_with_vel_angle(mod_pos, -20, self.angle + y)
+            for x in range(6):
+                Bullets.spawn_bullet(
+                    self, entities, Bullets.Electric, mod_pos, self.angle,
+                    [0, 60, 50, 15, {"Angle modifier": 5,
+                                     "Colour": Fun.AMBER_LIGHT}])
+                mod_pos = Fun.move_with_vel_angle(mod_pos, 40, self.angle + y)
+
+        self.free_var["Last used"] = "Power Grid"
+        self.no_shoot_state = 40 + len(self.health_bars) * 60
+    #
+
+
+def magician_electric_eye(self, entities, level):
+    # aoe around the user
+    if start_up_lag_handler(self, 60):
+        for x in range(6):
+            Bullets.spawn_bullet(
+                self, entities, Bullets.SplittingElectric, [self.pos[0], self.pos[1]], self.angle + 360 / 6 * x,
+                [0, 33, 10, 15,
+                 {"Angle modifier": 15,
+                  "Split rate": 1,
+                  "Target": "players",
+                  "Colour": Fun.AMBER_LIGHT}])
+        # Fun.play_sound("Skill 6", "SFX")
+        self.free_var["Last used"] = "Electric Eye"
+        self.no_shoot_state = len(self.health_bars) * 7
+        Fun.play_sound("Magician 2", "SFX")
+    elif self.free_var['Startup lag'] == 1:
+        entities["particles"].append(Particles.GrowingCircle(self.pos, Fun.AMBER_LIGHT, 2.5333333333333333333333333333333, 60,
+                                                       1, 5))
+    #
+
+
+def magician_thunderstruck(self, entities, level):
+    if start_up_lag_handler(self, 2):
+        Items.spawn_item(entities, "Thunderstruck",
+                   [self.free_var["Slide Target"][0], self.free_var["Slide Target"][1]], self=self)
+
+        # Fun.play_sound("Electricity 2", "SFX")
+        self.free_var["Last used"] = "Thunderstruck"
+        self.no_shoot_state = len(self.health_bars) * 40
+    #
+
+
+def magician_ride_the_lightning(self, entities, level):
+    # Shoots a homing projectile
+    entities["particles"].append(Particles.LineParticle(self.pos, Fun.RED, 1, 125, self.angle))
+    if start_up_lag_handler(self, 90):
+        for x in range(30):
+            Bullets.spawn_bullet(
+                self, entities, Bullets.HomingElectric, [self.pos[0], self.pos[1]],
+                                 self.angle,
+                [0, 45, 20, 15,
+                 {"Angle modifier": 20,
+                  "Target": "players",
+                  "Targeting range": 125,
+                  "Colour": Fun.AMBER_LIGHT}])
+
+        Fun.play_sound("Magician 1", "SFX")
+        # Slide part
+        dist = Fun.distance_between(self.free_var["Slide Target"], self.pos) * 3 / 44 * self.friction
+        temp_angle = Fun.angle_between(self.free_var["Slide Target"], self.pos)
+
+        # Make
+        self.vel[0] -= dist * math.cos(temp_angle * math.pi / 180)
+        self.vel[1] -= dist * math.sin(temp_angle * math.pi / 180)
+
+        self.no_shoot_state = 70 - 23 + len(self.health_bars) * 23
+        self.status["Forced Slide"] += 44
+
+        # Fun.play_sound("Electricity 1", "SFX")
+        self.free_var["Last used"] = "Ride the Lightning"
+    #
+
+
+def magician_ac(self, entities, level):
+    # Something with sliding
+    entities["particles"].append(Particles.LineParticle(self.pos, Fun.RED, 1, 2 * self.free_var['Startup lag'], self.angle))
+    if start_up_lag_handler(self, 90):
+        for x in range(15):
+            Bullets.spawn_bullet(
+                self, entities, Bullets.Electric, [self.pos[0], self.pos[1]],
+                                 self.angle,
+                [0, 60, 20 + random.randint(-10, 10), 15,
+                 {"Angle modifier": 20,
+                  "Colour": Fun.AMBER_LIGHT}])
+        Fun.play_sound("Magician 4", "SFX")
+        self.free_var["Last used"] = "AC"
+        # self.no_shoot_state = 80
+    #
+
+
+def magician_dc(self, entities, level):
+    # Electric shotgun
+    if start_up_lag_handler(self, 1):
+        for x in range(5):
+            Bullets.spawn_bullet(
+                self, entities, Bullets.SplittingElectric, [self.pos[0], self.pos[1]],
+                                 self.angle,
+                [0, 45, 5 * (x + 1), 15,
+                 {"Angle modifier": 10,
+                  "Split rate": 1,
+                  "Target": "players",
+                  "Colour": Fun.AMBER_LIGHT}])
+
+        self.free_var["Last used"] = "DC"
+        self.no_shoot_state = 40 + len(self.health_bars) * 80
+        Fun.play_sound("Magician 5", "SFX")
+    #
+
+
+#
+def wheel_shooting(self, entities, level):
+    if Fun.jam_manager(self, self.weapon):
+        return True
+    else:
+        # Gunshot sound
+        self.shoot_bullet(entities, level)
+    return False
+
+
+def wheel_get_buff_1(self, entities, level):
+    [Skills.wof_0, Skills.wof_1, Skills.wof_2, Skills.wof_3, Skills.wof_4,
+     Skills.wof_5, Skills.wof_6, Skills.wof_7, Skills.wof_8
+     ][random.randint(0, 8)](self, None, entities, level)
+    Fun.play_sound("Skill 2", "SFX")
+
+
+def wheel_get_buff_2(self, entities, level):
+    [Skills.wof_0, Skills.wof_1, Skills.wof_2, Skills.wof_3, Skills.wof_4,
+     Skills.wof_5, Skills.wof_6, Skills.wof_7, Skills.wof_8, Skills.wof_9
+     ][random.randint(0, 9)](self, None, entities, level)
+    if self.weapon.name == "Lucky Luty":
+        [Skills.wof_0, Skills.wof_1, Skills.wof_2, Skills.wof_3, Skills.wof_4,
+         Skills.wof_5, Skills.wof_6, Skills.wof_7, Skills.wof_8, Skills.wof_9
+         ][random.randint(0, 9)](self, None, entities, level)
+        Fun.play_sound("Skill 1", "SFX")
+    else:
+        Fun.play_sound("Skill 2", "SFX")
+
+
+def wheel_slide(self, entities, level):
+    if start_up_lag_handler(self, 180):
+        self.status["Forced Slide"] = 180
+
+        Bullets.spawn_bullet(
+            self, entities, Bullets.ExplosionSecondary, Fun.move_with_vel_angle(self.pos, -2, self.angle),
+            self.angle, [0, 5, 10, 0, {"Duration": 12,  "Growth": 4, "Damage mod": 1}])
+        Bullets.spawn_bullet(
+            self, entities, Bullets.Melee, self.pos,
+            self.angle, [0, 180, 32, 15, {"Damage type": "Physical"}])
+
+        self.free_var["Next attack"] = "Grenade"
+
+        Fun.play_sound("Skill 2", "SFX")
+    else:
+        entities["particles"].append(Particles.LineParticle(self.pos, Fun.RED, 1, self.free_var['Startup lag'],
+                                                      self.angle, width=3))
+    #
+
+
+def wheel_grenades(self, entities, level):
+    if start_up_lag_handler(self, 120):
+        for x in range(8):
+            Bullets.spawn_bullet(
+                self, entities, Bullets.GrenadeType2, [self.pos[0], self.pos[1]],
+                                 self.aim_angle + random.randint(-33, 33),
+                [[3, 3, 4, 4, 4, 6, 6, 8][x], 100, 4, 20,
+                 {"Incendiary": {
+                     "Amount of Bullets": 18, "Speed": 2.4, "Duration": 160, "Radius": 8, "Damage": 18,
+                     "Fire property": {
+                         "Particle allowed": True, "Burn chance": 1, "Burn duration": 30, "Colour": Fun.RED}
+                 }}])
+        # self.no_shoot_state = 320
+        Fun.play_sound("Attack big", "SFX")
+        self.free_var["Next attack"] = "Slide"
+    elif self.free_var['Startup lag'] == 1:
+        entities["particles"].append(Particles.GrowingCircle(self.pos, Fun.RED,
+                                                       2.5333333333333333333333333333333 / 2, 120, 1, 5))
+    #
+
+
+
+def crab_charge_attack(self, entities, level):
+    self.no_shoot_state = 240
+    self.vel = Fun.move_with_vel_angle(self.vel, 25, Fun.angle_between(self.target.pos, self.pos))
+
+
+def crab_spit_attack(self, entities, level):
+    self.free_var["Spit length"], self.free_var["Spit duration"] = 1, 50
+
+
+def crab_pincer_attack(self, entities, level, side="Right"):
+    animation_mod = {"Right": 1,
+                     "Left": -1}[side]
+    if start_up_lag_handler(self, 120):
+        # Resets the position
+        self.free_var[f"{side} Pincer"] = {
+            "Right": [
+                [[12, -60], 0, 0, 15, 5, (255, 175, 100)],
+                [[], 0, 0, 10, 5, Fun.AMBER]
+            ],
+            "Left": [
+                [[12, 60], 0, 0, 15, 5, (255, 175, 100)],
+                [[], 0, 0, 10, 5, Fun.AMBER]
+            ]}[side]
+        # Does the attack
+        player = self.target
+        end_of_leg = [0, 0]
+        previous_leg = 0
+        for leg in self.free_var[f"{side} Pincer"]:
+            if leg[0]:
+                # Calculates the first joint of the leg
+                temp_pos = Fun.move_with_vel_angle(self.pos, leg[0][0], self.angle + leg[0][1])
+                # Get the end of that bone
+                end_of_leg = Fun.move_with_vel_angle(temp_pos, leg[3], leg[0][1] + leg[1] + self.angle)
+            else:
+                start_of_leg = end_of_leg
+                # Find the angle to use
+                leg_angle = self.free_var[f"{side} Pincer"][previous_leg][1] + leg[1] + self.angle
+                end_of_leg = Fun.move_with_vel_angle(start_of_leg, leg[3], leg_angle)
+                previous_leg += 1
+
+        pos = end_of_leg
+
+        # Shoots the bullets
+        for x in range(3):
+            Bullets.spawn_bullet(self, entities, Bullets.Bullet, [pos[0], pos[1]],
+                                 Fun.angle_between(player.pos, pos) - 15 + 15 * x,
+                                 [4, 200, 8, 25, {"Piercing": True, "Smoke": False}])
+
+        entities["particles"].append(Particles.GrowingCircle(pos, Fun.WHITE, 4, 16, 2, 8))
+        Fun.play_sound("Rifle", "SFX")
+        self.free_var["Next pincer"] = {"Right": "Left",
+                                        "Left": "Right"}[side]
+
+    elif self.free_var["Startup lag"] == 1:
+        self.free_var[f"{side} Pincer"][0][2] = -1 * animation_mod
+        self.free_var[f"{side} Pincer"][1][2] = -1 * animation_mod
+    elif self.free_var["Startup lag"] == 90:
+        self.free_var[f"{side} Pincer"][0][2] = 3 * animation_mod
+        self.free_var[f"{side} Pincer"][1][2] = 3 * animation_mod
+    #
+
+
+def crab_pincer_attack_right(self, entities, level):
+    crab_pincer_attack(self, entities, level, side="Right")
+
+
+def crab_pincer_attack_left(self, entities, level):
+    crab_pincer_attack(self, entities, level, side="Left")

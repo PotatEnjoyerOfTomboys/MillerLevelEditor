@@ -2814,7 +2814,7 @@ class HomingElectric(BasicBullet):
                 self.pos = self.end_point
 
                 # Homing capability
-                target = Fun.find_closest_in_circle(self, entities, self.targeting_range, self.target)
+                target = Fun.find_closest_in_circle(self, entities, self.targeting_range, "entities")
                 if target:
                     self.angle = Fun.angle_between(target, self.pos)
                     self.electric_angle = self.angle

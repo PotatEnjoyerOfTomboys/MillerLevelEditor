@@ -566,6 +566,28 @@ def justice_homing(self, entities, level):
 # for p in Fun.desheetator(Fun.get_image("Sprites/Player/Tomboy/Sardine.png"), 8):
 #     print(p)
 #     print(len(p))
+def magician_thunderstruck(self, entities, level):
+    if self.life_time == 60:
+        self.status = 60
+        entities["particles"].append(Particles.GrowingCircle(
+            [self.pos[0], self.pos[1]], Fun.AMBER_LIGHT,
+            -1,
+            60, 60, 3))
+
+
+    # Effects
+    if not  self.time_is_ticking():
+        Fun.play_sound("Magician 3", "SFX")
+        for x in range(12):
+
+            Bullets.spawn_bullet(
+                self, entities, Bullets.SplittingElectric, [self.pos[0], self.pos[1]], 360 / 12 * x,
+                [0, 33, 10, 15,
+                 {"Angle modifier": 15,
+                  "Split rate": 1,
+                  "Target": "players",
+                  "Colour": Fun.AMBER_LIGHT}])
+    #
 
 # |Level shit|----------------------------------------------------------------------------------------------------------
 def landmine(self, entities, level):
@@ -780,7 +802,7 @@ def item_shrapnel_bomb(self, entities, level):
             break
 
 
-def item_smoke_generator(self, entities, bullets):
+def item_smoke_generator(self, entities, level):
     # Big ol Red Barrel
     for b in entities["bullets"]:
         if Fun.collision_rect_circle(self.pos[0] - self.thiccness // 2, self.pos[1] - self.thiccness // 2,
@@ -809,6 +831,16 @@ def item_smoke_generator(self, entities, bullets):
 item_repertory = {
     # |Cover|-----------------------------------------------------------------------------------------------------------
     # |Skill|-----------------------------------------------------------------------------------------------------------
+
+    "Thunderstruck": {
+        "name": "Magician",
+        "friction": 0, "thickness": 0,
+        "act": magician_thunderstruck,
+        "draw": Fun.none,
+        "sprites": [],
+        "life time": 60,
+        "free var": { }
+    },
     "Mark": {
         "name": "Mark",
         "friction": 0, "thickness": 0,

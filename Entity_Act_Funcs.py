@@ -7,10 +7,12 @@ import Particles
 import Skills
 import Event
 import Entity
+import Weapons
 import Bullets
-from Entity import dodging, universal_pathfinding, pathfinding, start_up_lag_handler, entity_dodge_bullets
-from Entity_Input_Funcs import APC_MOVE_TO_POINT
+from Entity import dodging, universal_pathfinding, pathfinding, start_up_lag_handler, entity_dodge_bullets, retreat_dash, approach_dash
+import Entity_Input_Funcs
 import Entity_Boss_Attacks
+from Fun import get_default_inputs
 
 
 def draw_aim_line(self, entities):
@@ -55,7 +57,7 @@ def vehicle_escort(self, level):
             if self.is_player: return
             if self.ai_state != "Hold":
                 # Stops moving if there's enemies too close
-                APC_MOVE_TO_POINT[self.free_var["IS AN APC"]](self, move_target, 8)
+                Entity_Input_Funcs.APC_MOVE_TO_POINT[self.free_var["IS AN APC"]](self, move_target, 8)
 
 
 def basic_gun_mechanics(self, entities, level):
@@ -1259,7 +1261,7 @@ def enemy_act_type_1_no_name_tss(self, entities, level):
 
     # laser sight
     if self.draw_aim_line:
-        entities["particles"].append(Fun.LineParticle(
+        entities["particles"].append(Particles.LineParticle(
             Fun.move_with_vel_angle([self.pos[0], self.pos[1]], 10, self.aim_angle),
             (255, 50, 50), 1, self.weapon.range, self.aim_angle, width=2))
     #
@@ -2317,3 +2319,551 @@ def rigel_act(self, entities, level):
         entities["background particles"].append(Particles.LineParticle(
             Fun.move_with_vel_angle(self.pos, 20, self.aim_angle), Fun.BLUE, 1, self.weapon.range-20, self.aim_angle, 2, 0))
 
+
+# |No Name TSS Bosses|--------------------------------------------------------------------------------------------------
+def kid_act(self, entities, level):
+    # Input functions are the IA for an enemy
+    target, original_target, target_angle = Entity_Input_Funcs.entity_target_detection(self, entities, level)
+    # |Inputs|----------------------------------------------------------------------------------------------------------
+    self.input = Fun.get_default_inputs()
+    if self.free_var["Bonce mechanic"]["Timer"] == 0:
+        dist = 0
+        if target:
+
+            aim_target, move_target, og_dist = Entity_Input_Funcs.entity_get_aim_move_target(self, target)
+
+            dist = og_dist
+            # self.free_var["Slide Target"] = [aim_target[0], aim_target[1]]
+
+            Entity_Input_Funcs.entity_maintain_weapon_range(self, og_dist, move_target, self.weapon.range / 10 * 9, get_away=64)
+            entity_dodge_bullets(self, entities, look_range=4)
+
+        Fun.stunned_manager(self)
+        # Fun.cutscene_mode(self, entities, bullets)
+
+        Fun.movement_entity(self)
+
+        # |The part where the AI does things|---------------------------------------------------------------------------
+        # Attacks
+        if self.status["Stunned"] == 0:
+            # self.no_shoot_state = 1
+            Fun.aim_system(self, self.weapon)
+            if self.no_shoot_state == 0:
+                # That's the part that does the attacks
+                if target:
+                    # Boss chooses randomly between attacks
+                    valid_attacks = [Entity_Boss_Attacks.kid_pattern_1,
+                                     Entity_Boss_Attacks.kid_pattern_1,
+                                     Entity_Boss_Attacks.kid_pattern_2]
+
+                    # Handles the bouncing attack
+                    if len(self.health_bars) <= 1:
+                        valid_attacks.append(Entity_Boss_Attacks.kid_bouncing)
+                    # if len(self.health_bars) == 1:
+                    #     valid_attacks.append(Entity_Boss_Attacks.kid_bouncing)
+                    # TODO: Give her a way to cycle through attacks like a normal boss
+                    # Randomly select an attack to perform
+                    valid_attacks[random.randint(0, len(valid_attacks) - 1)](self, entities, level)
+
+                # Make them reload
+                if self.weapon.ammo == 0:
+                    self.weapon.ammo = self.weapon.max_ammo
+                    self.no_shoot_state = self.weapon.reload_time
+                self.weapon.passive(self, entities, level)
+            else:
+                self.shooting = False
+                self.no_shoot_state -= 1
+            if random.randint(0, 3) < 1 and dist > 250:
+                approach_dash(self, entities, dash_vel=10)
+        # Balls out
+    else:
+        # Bouncing mechanic code
+        self.standing_still = False
+        self.running = True
+        self.free_var["Bonce mechanic"]["Timer"] -= 1
+        # Make
+        self.vel = Fun.move_with_vel_angle([0, 0], 12, self.free_var["Bonce mechanic"]["Angle"])
+
+        # Bullets.spawn_bullet(
+        #     self, entities, Bullets.Melee, self.pos, self.free_var["Bonce mechanic"]["Angle"],
+        #     [0, 1, 20, 30, {}])
+
+        if Fun.collision_check_no_physics(pg.Rect(self.pos[0] - self.thiccness, self.pos[1] - self.thiccness,
+                                                 self.thiccness * 2, self.thiccness * 2), level["map"]) and self.free_var["Bonce mechanic"]["Wall bump cooldown"] == 0:
+            self.pos = Fun.move_with_vel_angle(self.pos, -16, self.free_var["Bonce mechanic"]["Angle"])
+            # Play sound effect
+            Fun.play_sound("Mary Wall", "SFX")
+
+            y = 16
+            angle = random.uniform(0, 360/y)
+            for x in range(y):
+                Bullets.spawn_bullet(
+                    self, entities, Bullets.Bullet,
+                    [self.pos[0], self.pos[1]],
+                    x * 22.5 + angle,
+                    [3, 900, 5, 10, {"Piercing": True, "Smoke": True}])
+
+            if self.free_var["Bonce mechanic"]["Wall bump"] == 8 - 4 * len(self.health_bars):
+                self.free_var["Bonce mechanic"]["Timer"] = 0
+                self.vel = [0, 0]
+                self.status["Stunned"] = 240
+                Fun.play_sound("Sardine Blows Up")
+                # When voice line to indicate that she's vulnerable later
+            self.free_var["Bonce mechanic"]["Angle"] = Fun.angle_between(self.target.pos, self.pos)
+            self.free_var["Bonce mechanic"]["Wall bump"] += 1
+            self.free_var["Bonce mechanic"]["Wall bump cooldown"] = 10
+
+    if self.free_var["Bonce mechanic"]["Wall bump cooldown"] > 0:
+        self.free_var["Bonce mechanic"]["Wall bump cooldown"] -= 1
+    # |Movement Output|-------------------------------------------------------------------------------------------------
+    Fun.movement_output(self, level)
+
+    # |Status Effects|--------------------------------------------------------------------------------------------------
+    if self.status["No damage"] == 0:
+        self.damage_taken = False
+
+    for effect in self.status:
+        if self.status[effect] > 0:
+            self.status[effect] -= 1
+
+
+def heaviest_act_1(self, entities, level):
+    target, original_target, target_angle = Entity_Input_Funcs.entity_target_detection(self, entities, level)
+    # |Inputs|----------------------------------------------------------------------------------------------------------
+    self.input = Fun.get_default_inputs()
+
+    if target:
+        aim_target, move_target, og_dist = Entity_Input_Funcs.entity_get_aim_move_target(self, target)
+
+        self.free_var["Slide Target"] = [aim_target[0], aim_target[1]]
+
+        Entity_Input_Funcs.entity_maintain_weapon_range(self, og_dist, move_target, self.weapon.range / 10 * 9, get_away=64)
+        entity_dodge_bullets(self, entities, look_range=20)
+
+    Fun.aim_system(self, self.weapon)
+
+    Fun.stunned_manager(self)
+    # Fun.cutscene_mode(self, entities, bullets)
+
+    Fun.movement_entity(self)
+
+    # |The part where the AI does things|---------------------------------------------------------------------------
+    # Attacks
+    if self.status["Stunned"] == 0:
+        # Pistol attacks
+        if self.no_shoot_state == 0:
+            pistol_attack_dict = {
+                "None": Entity_Boss_Attacks.heaviest_long_burst,
+                "Long Burst": Entity_Boss_Attacks.heaviest_long_burst,
+                "Short Burst": Entity_Boss_Attacks.heaviest_short_burst,
+                "Kick": Entity_Boss_Attacks.heaviest_kick,
+                "Grenades": Entity_Boss_Attacks.heaviest_grenades,
+            }
+            if self.free_var["Startup lag"] == 0:
+                self.free_var["Gun angles"]["Left"] = self.aim_angle - 10
+                self.free_var["Gun angles"]["Right"] = self.aim_angle + 10
+            pistol_attack_dict[self.free_var["Next attack"]](self, entities, level)
+        else:
+            self.shooting = False
+            self.no_shoot_state -= 1
+
+        # Dogging
+        dodging(self, entities, search_range=33, bullet_minimum=2, random_chance=(0, 5),
+                   dodge_angles=(10, 90), dodge_vel=0, invulnerability_time=12) and self.free_var["Burst count"] < 10
+
+    # |Movement Output|-------------------------------------------------------------------------------------------------
+    Fun.movement_output(self, level)
+
+    # |Status Effects|--------------------------------------------------------------------------------------------------
+    Fun.status_manager(self, entities)
+
+
+def heaviest_act_2(self, entities, level):
+    target, original_target, target_angle = Entity_Input_Funcs.entity_target_detection(self, entities, level)
+    # |Inputs|----------------------------------------------------------------------------------------------------------
+    self.input = Fun.get_default_inputs()
+
+    if target:
+        aim_target, move_target, og_dist = Entity_Input_Funcs.entity_get_aim_move_target(self, target)
+
+        self.free_var["Slide Target"] = [aim_target[0], aim_target[1]]
+
+        Entity_Input_Funcs.entity_maintain_weapon_range(self, og_dist, move_target, self.weapon.range / 10 * 9, get_away=64)
+        entity_dodge_bullets(self, entities, look_range=20)
+
+    Fun.aim_system(self, self.weapon)
+
+    Fun.stunned_manager(self)
+    # Fun.cutscene_mode(self, entities, bullets)
+
+    Fun.movement_entity(self)
+
+    # |The part where the AI does things|---------------------------------------------------------------------------
+    # Attacks
+    if self.status["Stunned"] == 0:
+        # Pistol attacks
+
+        if self.no_shoot_state == 0:
+            pistol_attack_dict = {
+                "None": Entity_Boss_Attacks.heaviest_long_burst,
+                "Long Burst": Entity_Boss_Attacks.heaviest_long_burst,
+                "Short Burst": Entity_Boss_Attacks.heaviest_short_burst,
+                "Phase 2 Burst": Entity_Boss_Attacks.heaviest_phase_2_burst,
+                "Kick": Entity_Boss_Attacks.heaviest_kick,
+                "Grenades": Entity_Boss_Attacks.heaviest_grenades,
+            }
+            if self.free_var["Startup lag"] == 0:
+                self.free_var["Gun angles"]["Left"] = self.aim_angle - 10
+                self.free_var["Gun angles"]["Right"] = self.aim_angle + 10
+            pistol_attack_dict[self.free_var["Next attack"]](self, entities, level)
+        else:
+            self.free_var["Startup lag"] = 0
+            self.shooting = False
+            self.no_shoot_state -= 1
+
+        # Dogging
+        dodging(self, entities, search_range=33, bullet_minimum=2, random_chance=(0, 5),
+                   dodge_angles=(10, 90), dodge_vel=0, invulnerability_time=12)
+            # self.free_var["Next attack"] = "Kick"
+            # self.free_var["Startup lag"] = 0
+            # self.free_var["Burst count"] += 1
+
+    # |Movement Output|-------------------------------------------------------------------------------------------------
+    Fun.movement_output(self, level)
+
+    # |Status Effects|--------------------------------------------------------------------------------------------------
+    Fun.status_manager(self, entities)
+    #
+
+
+# TODO: Give her a 'spellcard'
+def magician_act(self, entities, level):
+    # Input functions are the IA for an enemy
+    target, original_target, target_angle = Entity_Input_Funcs.entity_target_detection(self, entities, level)
+
+    # |Inputs|----------------------------------------------------------------------------------------------------------
+    self.input = get_default_inputs()
+
+    dist = 0
+    if target:
+        aim_target, move_target, og_dist = Entity_Input_Funcs.entity_get_aim_move_target(self, target)
+
+        dist = og_dist
+        self.free_var["Slide Target"] = [aim_target[0], aim_target[1]]
+
+        Entity_Input_Funcs.entity_maintain_weapon_range(self, og_dist, move_target, 200, get_away=64)
+        entity_dodge_bullets(self, entities, look_range=20)
+
+
+    Fun.aim_system(self, self.weapon)
+
+    Fun.stunned_manager(self)
+    # Fun.cutscene_mode(self, entities, bullets)
+
+    Fun.movement_entity(self)
+
+    # |The part where the AI does things|---------------------------------------------------------------------------
+    if self.status["Stunned"] == 0:
+        if self.no_shoot_state == 0 and self.status["Forced Slide"] == 0:
+            # That's the part that does the attacks
+            if self.free_var["Startup lag"] == 0:
+
+                if target:
+                    # Better way to have attacks
+                    # Switch the functions to attack names
+                    ran_01 = random.randint(0, 1)
+                    ran_02 = random.randint(0, 2)
+
+                    self.free_var["Next attack"] = [
+                        {  # Last health bar
+                            "None": "Power Grid",
+                            "Power Grid": ["Thunderstruck", "Ride the Lightning"][ran_01],
+                            "Thunderstruck": ["Thunderstruck", "Power Grid"][ran_01],
+                            "Electric Eye": ["Thunderstruck", "AC"][ran_01],
+                            "Ride the Lightning": ["AC", "Thunderstruck", "Power Grid"][ran_02],
+                            "AC": "DC",
+                            "DC": ["Power Grid", "Electric Eye"][ran_01]
+                        }[self.free_var["Last used"]],
+                        {  # Second health  bar
+                            "None": "Power Grid",
+                            "Power Grid": ["Thunderstruck", "Ride the Lightning"][ran_01],
+                            "Thunderstruck": ["Thunderstruck", "Power Grid"][ran_01],
+                            "Electric Eye": ["Thunderstruck", "AC"][ran_01],
+                            "Ride the Lightning": ["AC", "Thunderstruck", "Power Grid"][ran_02],
+                            "AC": "DC",
+                            "DC": ["Power Grid", "Electric Eye"][ran_01]
+                        }[self.free_var["Last used"]],
+                        {  # First Health bar
+                            "None": "Power Grid",
+                            "Power Grid": "Thunderstruck",
+                            "Thunderstruck": ["Ride the Lightning", "Power Grid"][ran_01],
+                            "Electric Eye": ["Thunderstruck", "Ride the Lightning"][ran_01],
+                            "Ride the Lightning": "Electric Eye",
+                            # These 2 should not get used
+                            "AC": "DC",
+                            "DC": ["Power Grid", "Electric Eye"][ran_01]
+                        }[self.free_var["Last used"]]][len(self.health_bars)]
+                    {
+                        "None": Entity_Boss_Attacks.magician_power_grid,
+                        "Thunderstruck": Entity_Boss_Attacks.magician_thunderstruck,
+                        "Ride the Lightning": Entity_Boss_Attacks.magician_ride_the_lightning,
+                        "Power Grid": Entity_Boss_Attacks.magician_power_grid,
+                        "Electric Eye": Entity_Boss_Attacks.magician_electric_eye,
+                        "AC": Entity_Boss_Attacks.magician_ac,
+                        "DC": Entity_Boss_Attacks.magician_dc
+                    }[self.free_var["Next attack"]](self, entities, level)
+            else:
+                # Make her do the attack here
+                {
+                    "None": Entity_Boss_Attacks.magician_power_grid,
+                    "Thunderstruck": Entity_Boss_Attacks.magician_thunderstruck,
+                    "Ride the Lightning": Entity_Boss_Attacks.magician_ride_the_lightning,
+                    "Power Grid": Entity_Boss_Attacks.magician_power_grid,
+                    "Electric Eye": Entity_Boss_Attacks.magician_electric_eye,
+                    "AC": Entity_Boss_Attacks.magician_ac,
+                    "DC": Entity_Boss_Attacks.magician_dc
+                }[self.free_var["Next attack"]](self, entities, level)
+        else:
+            self.shooting = False
+            self.no_shoot_state -= 1
+        # Dogging
+        dodging(self, entities, search_range=66, bullet_minimum=3, random_chance=(7, 1),
+                dodge_angles=(60, 120), dodge_vel=15, invulnerability_time=10)
+        if random.randint(0, 3) < 1 and dist > 250:
+            approach_dash(self, entities, dash_vel=10)
+    # |Movement Output|-------------------------------------------------------------------------------------------------
+    Fun.movement_output(self, level)
+
+    # |Status Effects|--------------------------------------------------------------------------------------------------
+    Fun.status_manager(self, entities)
+    #
+
+
+def wheel_act(self, entities, level):
+    # Input functions are the IA for an enemy
+    target, original_target, target_angle = Entity_Input_Funcs.entity_target_detection(self, entities, level)
+
+    # |Inputs|----------------------------------------------------------------------------------------------------------
+    self.input = Fun.get_default_inputs()
+    dist = 0
+    if target:
+        # target = Fun.move_with_vel_angle(self.target.pos, self.weapon.range / 2, target_angle)
+        aim_target, move_target, og_dist = Entity_Input_Funcs.entity_get_aim_move_target(self, target)
+
+        dist = og_dist
+        self.free_var["Slide Target"] = [aim_target[0], aim_target[1]]
+        range_target = og_dist > self.weapon.range * 0.6
+
+        if self.status["Forced Slide"] == 0:
+            Entity_Input_Funcs.entity_maintain_weapon_range(self, og_dist, move_target, range_target, get_away=64)
+            entity_dodge_bullets(self, entities, look_range=80)
+
+    Fun.aim_system(self, self.weapon)
+
+    # Fun.cutscene_mode(self, entities, bullets)
+
+    Fun.movement_entity(self)
+
+    # |The part where the AI does things|-------------------------------------------------------------------------------
+    # if self.status["Stunned"] == 0 and self.status["Forced Slide"] == 0:
+    if self.status["Stunned"] == 0 and target:
+        if self.weapon.laser_sight:
+            entities["particles"].append(Particles.LineParticle(Fun.move_with_vel_angle(self.pos, 20, self.aim_angle),
+                                                          Fun.RED, 1, self.weapon.range * 2, self.aim_angle, 2))
+        # Attacks
+        if self.no_shoot_state == 0:
+            # Boss chooses an attack
+            jamming = Entity_Boss_Attacks.wheel_shooting(self, entities, level)
+
+            # Give special effects
+            if len(self.health_bars) < 2:
+                if self.weapon.name == "Gambler's .21":
+                    Entity_Boss_Attacks.wheel_get_buff_1(self, entities, level)
+                if jamming and not self.health_bars:
+                    Entity_Boss_Attacks.wheel_get_buff_2(self, entities, level)
+
+            # if jamming and random.random() < 0.25:
+            #     wheel_slide(self, entities, bullets)
+            # When there's no ammo left switch weapon
+            if self.weapon.ammo == 0:
+                # "Weapons": ["Lucky Luty", "Gambler's .21"],
+                #              "Current Weapon": 0
+                self.free_var["Current Weapon"] = 1 - self.free_var["Current Weapon"]
+                weapon_info = Weapons.weapon_repertory[self.free_var["Weapons"][self.free_var["Current Weapon"]]]
+                self.weapon = Weapons.BasicWeapon(weapon_info)
+                self.no_shoot_state += 90
+                Fun.play_sound("Wheel switch", "SFX")
+            self.weapon.passive(self, entities, level)
+        else:
+            self.shooting = False
+            self.no_shoot_state -= 1
+
+        if not self.cutscene_mode:
+            attack_dict = {"Slide": Entity_Boss_Attacks.wheel_slide,
+                           "Grenade": Entity_Boss_Attacks.wheel_grenades}
+            if target and self.free_var['Startup lag'] == 0:
+                attack_dict[self.free_var["Next attack"]](self, entities, level)
+            elif self.free_var['Startup lag'] > 0:
+                attack_dict[self.free_var["Next attack"]](self, entities, level)
+
+            # Dogging
+            if self.status["Forced Slide"] == 0:
+                dodging(self, entities, search_range=66, bullet_minimum=1, random_chance=(4, 0),
+                        dodge_angles=(60, 120), dodge_vel=7, invulnerability_time=8)
+
+                allow_approach = not retreat_dash(self, entities, dist,
+                                                  random_chance=(4, 0), deviation_angle=40, dash_vel=3,
+                                                  invulnerability_time=5, dist_minimum=200)
+                if allow_approach:
+                    approach_dash(self, entities, deviation_angle=40, dash_vel=3, invulnerability_time=5,
+                                  random_chance=(2, 0))
+
+    # |Movement Output|-------------------------------------------------------------------------------------------------
+    Fun.movement_output(self, level)
+    # |Status Effects|--------------------------------------------------------------------------------------------------
+    Fun.status_manager(self, entities)
+    #
+
+
+def crab_act(self, entities, level):
+    if self.time == 1:
+        self.free_var["Start pos"] = self.pos.copy()
+    # Input functions are the IA for an enemy
+    target, original_target, target_angle = Entity_Input_Funcs.entity_target_detection(self, entities, level)
+
+    # |Inputs|----------------------------------------------------------------------------------------------------------
+    self.input = Fun.get_default_inputs()
+
+    if target:
+        if self.pos[0] < target[0]:
+            self.input["Right"] = True
+        elif self.pos[0] > target[0]:
+            self.input["Left"] = True
+
+        self.free_var["Position history"].append(self.target.pos.copy())
+        if len(self.free_var["Position history"]) > 30:
+            self.free_var["Position history"].pop(0)
+
+    Fun.stunned_manager(self)
+
+    speed = self.speed
+    if self.input["Left"] and not self.vel[0] < -self.vel_max:
+        self.vel[0] -= speed
+    if self.input["Right"] and not self.vel[0] > self.vel_max:
+        self.vel[0] += speed
+
+    temp_angle = Fun.angle_between(self.target.pos, self.pos)
+    if -130 < temp_angle < -50:
+        #     self.angle = temp_angle
+        if temp_angle > self.angle:
+            self.angle += 1
+        elif temp_angle < self.angle:
+            self.angle -= 1
+    else:
+        pg.math.clamp(self.angle, -130, -50)
+
+    # |The part where the AI does things|-------------------------------------------------------------------------------
+    # Attacks
+    if self.no_shoot_state == 0:
+        # self.weapon.passive(self, entities, bullets)
+        # Laser eye attack
+        for eye in ["Left Eye", "Right Eye"]:
+            end_of_leg = [0, 0]
+            previous_leg = 0
+            for leg in self.free_var[eye]:
+                if leg[0]:
+                    # Calculates the first joint of the leg
+                    temp_pos = Fun.move_with_vel_angle(self.pos, leg[0][0], self.angle + leg[0][1])
+                    # Get the end of that bone
+                    end_of_leg = Fun.move_with_vel_angle(temp_pos, leg[3], leg[0][1] + leg[1] + self.angle)
+                else:
+                    start_of_leg = end_of_leg
+                    # Find the angle to use
+                    leg_angle = self.free_var[eye][previous_leg][1] + leg[1] + self.angle
+                    end_of_leg = Fun.move_with_vel_angle(start_of_leg, leg[3], leg_angle)
+                    previous_leg += 1
+
+            pos = end_of_leg
+
+            target_pos = self.free_var["Position history"][0]
+            laser_dist = Fun.distance_between(target_pos, pos)
+            laser_angle = Fun.angle_between(target_pos, pos)
+
+            Bullets.spawn_bullet(self, entities, Bullets.Laser, pos, laser_angle,
+                                 [0, 2, laser_dist, 1, {"Colour": Fun.RED}])
+
+            Particles.sparks_2(entities, Fun.move_with_vel_angle(pos, laser_dist, laser_angle), 90, Fun.RED,
+                         size=2, angle_deviation=20)
+
+        # Spit attack
+        if self.free_var["Spit duration"] > 0:
+            self.free_var["Spit duration"] -= 1
+            pos = Fun.move_with_vel_angle(self.pos, 20, self.angle)
+            entities["particles"].append(Particles.LineParticle(pos, Fun.LIGHT_BLUE, 1, self.free_var["Spit length"],
+                                                          self.angle, width=8))
+            entities["particles"].append(Particles.LineParticle(
+                Fun.move_with_vel_angle(pos, 16 * random.random(), [90, -90][round(random.random())]),
+                Fun.WHITE, random.randint(2, 20), self.free_var["Spit length"] * random.random() * 0.5, self.angle,
+                width=random.randint(1, 3), vel=random.uniform(1, 9)))
+
+            Bullets.spawn_bullet(self, entities, Bullets.Laser, pos, self.angle,
+
+                                 [0, 2, self.free_var["Spit length"], 10,
+                                  {"Colour": Fun.LIGHT_BLUE,
+                                   "Damage type": "Melee"}])
+
+            self.free_var["Spit length"] += 6
+        elif self.free_var["Spit duration"] == 0:
+            if self.time % 120 == 0:
+                [Entity_Boss_Attacks.crab_spit_attack,
+                 Entity_Boss_Attacks.crab_charge_attack][random.randint(0, 1)](self, entities, level)
+
+        # Pincer attacks
+        {"Left": Entity_Boss_Attacks.crab_pincer_attack_left,
+         "Right": Entity_Boss_Attacks.crab_pincer_attack_right}[self.free_var["Next pincer"]](self, entities, level)
+    else:
+        if self.status["High friction"] == 0:
+            if self.no_shoot_state < 180:
+                if self.pos[1] > self.free_var["Start pos"][1]:
+                    self.vel = Fun.move_with_vel_angle(self.vel, self.friction + 0.1, Fun.angle_between(
+                        [self.pos[0], self.free_var["Start pos"][1]], self.pos))
+        self.free_var["Spit duration"] = 0
+        self.shooting = False
+        self.no_shoot_state -= 1
+
+    # |Movement Output|-------------------------------------------------------------------------------------------------
+    # Animations
+    # [[joint pos], bone angle, bone velocity, bone length, bone width, bone colour]
+    for count_, leg_to_draw in enumerate(["Leg Right Top", "Leg Right", "Leg Right Bottom",
+                                          "Leg Left Top", "Leg Left", "Leg Left Bottom"]):
+        for count, leg in enumerate(self.free_var[leg_to_draw]):
+            sin_bs = math.sin(self.time * self.vel[0])
+            invert = [1, -1][count % 1]
+            leg_invert = [1, -1, -1, 1, 1, -1][count_]
+            fall_off = (6 - count * 2)
+
+            self.free_var[leg_to_draw][count][1] = sin_bs * invert * leg_invert * 2 * fall_off
+
+    Fun.movement_output(self, level)
+    # Check if Crab collision box is hitting the player
+    for collision in entities["entities"]:
+        if collision.team == self.team: continue
+        if self.collision_box.colliderect(collision.collision_box):
+            Fun.damage_calculation(collision, 15, "Melee")
+
+    # |Status Effects|--------------------------------------------------------------------------------------------------
+    if self.status["No damage"] == 0:
+        self.damage_taken = False
+
+    for effect in self.status:
+        if self.status[effect] > 0:
+            self.status[effect] -= 1
+    # |Update Leg, Pincer and eye angles|-------------------------------------------------------------------------------
+    for leg_to_move in ["Leg Right Top", "Leg Right", "Leg Right Bottom",
+                        "Leg Left Top", "Leg Left", "Leg Left Bottom",
+                        "Left Pincer", "Right Pincer",
+                        "Left Eye", "Right Eye"]:
+        # [[joint pos], bone angle, bone velocity, bone length, bone width, bone colour]
+        for leg in range(len(self.free_var[leg_to_move])):
+            self.free_var[leg_to_move][leg][1] += self.free_var[leg_to_move][leg][2]
+    #

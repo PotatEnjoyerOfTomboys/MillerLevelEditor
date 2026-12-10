@@ -1,5 +1,6 @@
 import pygame as pg
 import math
+import random
 import Fun
 
 
@@ -558,3 +559,156 @@ RIGEL_SEGMENT = Fun.get_image('Sprites/Segment.png')
 RIGEL_SEGMENT_WIDTH = RIGEL_SEGMENT.get_width()
 RIGEL_SEGMENT_HEIGHT = RIGEL_SEGMENT.get_height()
 RIGEL_SEGMENT_ORIGIN = [RIGEL_SEGMENT_WIDTH * 0.5, RIGEL_SEGMENT_HEIGHT * 0]
+
+def kid_draw(self, WIN, scrolling):
+    draw_pos = [self.pos[0] + scrolling[0], self.pos[1] + scrolling[1]]
+
+    boss_direction = Fun.get_entity_direction(self.angle)
+
+    self.draw_player(scrolling, WIN, boss_direction)
+    # Draw the weapon
+    angle_to_add = 0
+    if self.reloading:
+        angle_to_add = (360 / self.weapon.reload_time) * self.no_shoot_state
+    elif self.shooting:
+        angle_to_add = random.uniform(-self.weapon.accuracy // 2, self.weapon.accuracy // 2)
+
+    Fun.blitRotate(WIN, pg.transform.flip(self.weapon.sprite, True, -90 < self.aim_angle < 90),
+                   Fun.move_with_vel_angle(draw_pos, 14, self.aim_angle),
+                   [self.weapon.sprite.get_width() // 2, self.weapon.sprite.get_height() // 2],
+                   180 - self.aim_angle + angle_to_add)
+
+
+
+def heaviest_draw(self, WIN, scrolling):
+    boss_direction = Fun.get_entity_direction(self.angle)
+    self.draw_player(scrolling, WIN, boss_direction)
+
+    # Draw the weapon
+    angle_to_add = 0
+    if self.reloading:
+        angle_to_add = (360 / self.weapon.reload_time) * self.no_shoot_state
+    elif self.shooting:
+        angle_to_add = random.uniform(-self.weapon.accuracy // 2, self.weapon.accuracy // 2)
+
+    angle_to_add_left = angle_to_add + self.free_var["Gun angles mod"]["Left"]
+    angle_to_add_right = angle_to_add + self.free_var["Gun angles mod"]["Right"]
+    # self.free_var["Pistol angles mod"]["Left"] += 5
+    # self.free_var["Pistol angles mod"]["Right"] += 5
+
+    # Draw guns
+    draw_pos = [self.pos[0] + scrolling[0], self.pos[1] + scrolling[1]]
+    Fun.blitRotate(WIN, pg.transform.flip(self.weapon.sprite, True, -90 < self.free_var["Gun angles"]["Left"] < 90),
+                   Fun.move_with_vel_angle(draw_pos, 14, self.free_var["Gun angles"]["Left"]),
+                   [5, 3], 180 - self.free_var["Gun angles"]["Left"] + angle_to_add_left)
+
+    Fun.blitRotate(WIN, pg.transform.flip(self.weapon.sprite, True, -90 < self.free_var["Gun angles"]["Right"] < 90),
+                   Fun.move_with_vel_angle(draw_pos, 14, self.free_var["Gun angles"]["Right"]),
+                   [5, 3], 180 - self.free_var["Gun angles"]["Right"] - angle_to_add_right)
+
+
+def wheel_draw(self, WIN, scrolling):
+    enemy_draw_no_gun(self, WIN, scrolling)
+
+    # Draw the weapon
+    angle_to_add = 0
+    if self.reloading:
+        angle_to_add = (360 / self.weapon.reload_time) * self.no_shoot_state
+    elif self.shooting:
+        angle_to_add = random.uniform(-self.weapon.accuracy // 2, self.weapon.accuracy // 2)
+    if -90 < self.aim_angle < 90:
+        Fun.blitRotate(WIN, pg.transform.flip(self.weapon.sprite, True, True),
+                       [self.pos[0] + scrolling[0] - 7 * math.cos(self.aim_angle * math.pi / 180),
+                        self.pos[1] + scrolling[1] - 7 * math.sin(self.aim_angle * math.pi / 180)],
+                       [0, 0], 180 - self.aim_angle + angle_to_add)
+    else:
+        Fun.blitRotate(WIN, pg.transform.flip(self.weapon.sprite, True, False),
+                       [self.pos[0] + scrolling[0] - 7 * math.cos(self.aim_angle * math.pi / 180),
+                        self.pos[1] + scrolling[1] - 7 * math.sin(self.aim_angle * math.pi / 180)],
+                       [0, 0], 180 - self.aim_angle + angle_to_add)
+    #
+
+
+def crab_draw(self, WIN, scrolling):
+    # Draw the legs
+    for leg_to_draw in ["Leg Right Top", "Leg Right", "Leg Right Bottom",
+                        "Leg Left Top", "Leg Left", "Leg Left Bottom",
+                        "Left Pincer", "Right Pincer",
+                        "Left Eye", "Right Eye"]:
+        previous_leg = 0
+        end_of_leg = [0, 0]
+        for leg in self.free_var[leg_to_draw]:
+            if leg[0]:
+                # Calculates the first joint of the leg
+                temp_pos = [
+                    self.pos[0] - leg[0][0] * math.cos((self.angle + leg[0][1]) * math.pi / 180),
+                    self.pos[1] - leg[0][0] * math.sin((self.angle + leg[0][1]) * math.pi / 180)
+                ]
+                # Find the angle to use
+                angle_to_use = leg[0][1] + leg[1] + self.angle
+                end_of_leg = [
+                    temp_pos[0] - leg[3] * math.cos(angle_to_use * math.pi / 180),
+                    temp_pos[1] - leg[3] * math.sin(angle_to_use * math.pi / 180)
+                ]
+                # Draw the leg
+                pg.draw.line(WIN, leg[5],
+                             (temp_pos[0] + scrolling[0],
+                              temp_pos[1] + scrolling[1]),
+                             (end_of_leg[0] + scrolling[0],
+                              end_of_leg[1] + scrolling[1]),
+                             leg[4])
+            else:
+                leg_length = self.free_var[leg_to_draw][previous_leg][3]
+                start_of_leg = end_of_leg
+                # Find the angle to use
+                leg_angle = self.free_var[leg_to_draw][previous_leg][1] + leg[1] + self.angle
+                end_of_leg = [
+                    start_of_leg[0] - leg[3] * math.cos(leg_angle * math.pi / 180),
+                    start_of_leg[1] - leg[3] * math.sin(leg_angle * math.pi / 180)
+                ]
+                # Draw the leg
+                pg.draw.line(WIN, leg[5],
+                             (start_of_leg[0] + scrolling[0],
+                              start_of_leg[1] + scrolling[1]),
+                             (end_of_leg[0] + scrolling[0],
+                              end_of_leg[1] + scrolling[1]),
+                             leg[4])
+
+                previous_leg += 1
+
+        # Draw pincers
+        if leg_to_draw in ["Right Pincer", "Left Pincer"]:
+            # for points in self.free_var["Pincer Sections"]["Top Right Points"]:
+            for pincer_section in {"Right Pincer": ["Bottom Right Points", "Top Right Points"],
+                                   "Left Pincer": ["Bottom Left Points", "Top Left Points"]}[leg_to_draw]:
+                pincer_points = []
+                total = len(self.free_var[leg_to_draw]) - 1
+                for point in self.free_var["Pincer Sections"][pincer_section]:
+                    pincer_angle = self.free_var[leg_to_draw][total][1] + point[0] + self.angle
+                    pincer_points.append(
+                        [end_of_leg[0] - point[1] * math.cos(pincer_angle * math.pi / 180) + scrolling[0],
+                         end_of_leg[1] - point[1] * math.sin(pincer_angle * math.pi / 180) + scrolling[1]]
+                    )
+                pg.draw.polygon(WIN, self.free_var["Pincer Sections"]["Colours"][pincer_section], pincer_points)
+
+    # Draw the shell
+    pg.draw.polygon(WIN, (255, 125, 0),
+                    [
+                        [self.pos[0] - 14 * math.cos(self.angle * math.pi / 180) + scrolling[0],
+                         self.pos[1] - 14 * math.sin(self.angle * math.pi / 180) + scrolling[1]],
+                        [self.pos[0] - 17 * math.cos((self.angle - 45) * math.pi / 180) + scrolling[0],
+                         self.pos[1] - 17 * math.sin((self.angle - 45) * math.pi / 180) + scrolling[1]],
+                        [self.pos[0] - 17 * math.cos((self.angle - 90) * math.pi / 180) + scrolling[0],
+                         self.pos[1] - 17 * math.sin((self.angle - 90) * math.pi / 180) + scrolling[1]],
+                        [self.pos[0] - 17 * math.cos((self.angle - 135) * math.pi / 180) + scrolling[0],
+                         self.pos[1] - 17 * math.sin((self.angle - 135) * math.pi / 180) + scrolling[1]],
+                        [self.pos[0] - 17 * math.cos((self.angle - 180) * math.pi / 180) + scrolling[0],
+                         self.pos[1] - 17 * math.sin((self.angle - 180) * math.pi / 180) + scrolling[1]],
+                        [self.pos[0] - 17 * math.cos((self.angle + 135) * math.pi / 180) + scrolling[0],
+                         self.pos[1] - 17 * math.sin((self.angle + 135) * math.pi / 180) + scrolling[1]],
+                        [self.pos[0] - 17 * math.cos((self.angle + 90) * math.pi / 180) + scrolling[0],
+                         self.pos[1] - 17 * math.sin((self.angle + 90) * math.pi / 180) + scrolling[1]],
+                        [self.pos[0] - 17 * math.cos((self.angle + 45) * math.pi / 180) + scrolling[0],
+                         self.pos[1] - 17 * math.sin((self.angle + 45) * math.pi / 180) + scrolling[1]]
+                    ])
+    #

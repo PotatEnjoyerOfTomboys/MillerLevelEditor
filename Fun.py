@@ -815,7 +815,7 @@ SPRITE_SAND_BUGGY_WHEEL = [
 SPRITE_GANG_MOPED = get_sprite_stack_list(get_image('Sprites/Vehicles/Gang Moped.png'), 20)
 
 SPRITE_COMMIE_BOT_TANK_HULL = get_sprite_stack_list(get_image('Sprites/Vehicles/CommieBot.Tank - Hull.png'), 21)
-SPRITE_COMMIE_BOT_TANK_TURRET = get_sprite_stack_list(get_image('Sprites/Vehicles/CommieBot.Tank - Turret.png'), 21) # Need to fix it
+SPRITE_COMMIE_BOT_TANK_TURRET = get_sprite_stack_list(get_image('Sprites/Vehicles/CommieBot.Tank - Turret.png'), 16) # Need to fix it
 
 SPRITE_BULWARK = get_sprite_stack_list(get_image('Sprites/Vehicles/Bulwark.png'), 16)
 BULWARK_BASE = get_image('Sprites/Vehicles/Bulwarks.png')
@@ -1917,7 +1917,7 @@ def confirmation_popup(WIN, CLOCK, pos, options, text="", do_crt=False, popup_wi
             if text != "":
                 #
                 height_mod = 18 * len(text_lines)
-            popup_height = 17 * len(menu_logic.options) + 30 + height_mod
+            popup_height = 17.5 * len(menu_logic.options) + 30 + height_mod
             popup_uni = pg.Surface((popup_width, popup_height))
             popup_uni.fill(UI_COLOUR_NEW_BACKGROUND)
             menu_logic.draw(popup_uni, [0, height_mod])
@@ -5791,7 +5791,8 @@ def draw_weapon_on_back(WIN, self, weapon_angle, weapon_x_mod, weapon_y_mod, wea
                origin, -90 + weapon_angle_mod)
 
 
-def draw_entity(self, scrolling, WIN, entity_direction):
+# Need to remove
+def draw_entity_old(self, scrolling, WIN, entity_direction):
     frame_to_get = 0
     action_type = "Walk"
     allow_change = False

@@ -27,34 +27,58 @@ import Main
 #   Implement new enemies
 #       Goon faction        Grunt, Shotgunner, Sniper, Bruiser, Spaghetti Chef, Pizza Cook, Boss's Daughter, Boss
 #       Law enforcement     Rifleman, Shotgunner, Lasso (slows down basics), Sherif (Buffs), Paddy Wagon (spawns rifleman)
-#           CommieBot.Tank
+#           CommieBot.Tank  (Just need to finish its weapon)
 #           Gang Heavy
-#   Import and update old bosses
+#   Import and update old bosses, most bosses probably need buffs
 #     Pirate    5
-#       Mary the Kid            .                           Improve wall bounce mechanic
 #       Charles/Samuel the Twins                            Better attack patterns
 #       Jacquotte the Lady      .                           Turn wagon switching into a back dash. Telegraph better the stun attack
 #       Lawrence the Son        .                           No major changes
 #       Captain Morgan          .                           No major changes
 #     Nest      11
 #       Unknown Man             .                           No major changes
-#       Heaviest Trooper        .                           No major changes
-#       Crow                    .                           No major changes
+#       Crow                    .                           Make her work better with no pathfinding
 #       Sparrow                 .                           No major changes
 #       Heron                   .                           No major changes
 #       Vulture                 .                           New attacks
 #     Anomaly   12
 #       Betelgeuse              .                           No major changes
 #     Tarot     29
-#       Curtis (Complete Tarot) .
-#       Magician                Misc                        No major changes
+#       Curtis (Complete Tarot) .                           New
+#               Gun attacks
+#               Fool            Freeze projectiles, make them move gain
+#               Magician        ?
+#               Priestess       Disable player's weapons?
+#               Empress
+#               Emperor
+#               Hierophant      Gets activated in a later phase, give the extra effects to the support arcanas
+#               Lovers          A doppelgänger repeats the last gun attack made after a delay
+#               Chariot         Spiral swords, summon swords and an extra pattern
+#               Justice         Redirect bullets that are behind the player toward it
+#               Wheel           Randomly gives out buffs?
+#               Strength
+#               Hanged man      Sacrifice very little health to make a bunch of gun attacks in a row
+#               Death           Counters
+#               Temperance      Uses it whenever he runs out of armour, has a cooldown
+#               Devil           Summon one of the familiars
+#               Tower           Set up traps
+#               Star
+#               Moon
+#               Sun
+#               Jugement
+#               World
+# -     Magician                Misc                        Special attack "spell card"
 #       High Priestess          Misc                        Remove noise mechanic? give new patterns
 #       Empress & Emperor       Gang                        Empress affects speed instead of friction, Emperor uses chain for attacks
 #       Hierophant              CommieBots                  Deploys only "drones" and kamikazes. New attacks
-#       Svenus (Lovers)         Bounty Hunters and Mercs    Uses the doppelgänger with him too
-#       Chariot                 Bounty Hunters and Mercs    No major changes
+#       Svenus (Lovers)         Bounty Hunters and Mercs    Uses the doppelgänger with him too.
+#           Phase 1, alone, normal attacks
+#           Phase 2, first spell card. Doppelgänger is summoned at the end
+#           Phase 3, normal attacks with Doppelgänger. Doppelgänger has x modes:
+#               delay, does the same attack as Svenus but with delay
+#               x, does the same attack as Svenus but goes in a separate direction
+#               x, does a different attack
 #       Justice                 Bounty Hunters and Mercs    Better patterns? Some bullets home while others are redirected 
-#       Wheel of Fortune        Misc                        No major changes
 #       Strength & Hanged Man   Gang                        Better visuals
 #       ? (Death)                                           No major changes?
 #       Temperance              Bounty Hunters and Mercs    No major changes
@@ -1503,7 +1527,7 @@ def metadata_editor_func(WIN, CLOCK, map_data, event_data):
 
 # |Misc|----------------------------------------------------------------------------------------------------------------
 ENTITY_PORTRAITS = Fun.get_image('Sprites/UI/Entity Portraits.png')
-FAC_1_Y, FAC_2_Y, FAC_3_Y, PIRATE, NEST, COMMIE, ANOMALY, GANG = 48, 64, 80, 16, 32, 96, 112, 128
+FAC_1_Y, FAC_2_Y, FAC_3_Y, PIRATE, NEST, COMMIE, ANOMALY, GANG, MISC = 48, 64, 80, 16, 32, 96, 112, 128, 144
 PORTRAITS_DICT = {
     'Lord': ENTITY_PORTRAITS.subsurface((0, 0, 16, 16)),
     'Lord (Boss)': ENTITY_PORTRAITS.subsurface((0, 0, 16, 16)),
@@ -1568,8 +1592,10 @@ PORTRAITS_DICT = {
     'Attack Helicopter': ENTITY_PORTRAITS.subsurface((160, FAC_3_Y, 16, 16)),
 
     'Rigel': ENTITY_PORTRAITS.subsurface((0, GANG+16, 16, 16)),
+
     'Fish': ENTITY_PORTRAITS.subsurface((224, ANOMALY, 16, 16)),
     'Fish 2': ENTITY_PORTRAITS.subsurface((240, ANOMALY, 16, 16)),
+    'The Crab': ENTITY_PORTRAITS.subsurface((208, ANOMALY, 16, 16)),
 
     'Pirate Swordsman': ENTITY_PORTRAITS.subsurface((48, PIRATE, 16, 16)),
     'Pirate Axeman': ENTITY_PORTRAITS.subsurface((64, PIRATE, 16, 16)),
@@ -1582,6 +1608,12 @@ PORTRAITS_DICT = {
     'Pirate Flamer': ENTITY_PORTRAITS.subsurface((96, PIRATE, 16, 16)),
     'Pirate Buffer 1': ENTITY_PORTRAITS.subsurface((144, PIRATE, 16, 16)),
     'Pirate Blunderbusser': ENTITY_PORTRAITS.subsurface((128, PIRATE, 16, 16)),
+    "Mary, the Kid": ENTITY_PORTRAITS.subsurface((160, PIRATE, 16, 16)),
+    "Charles, Older Twin": ENTITY_PORTRAITS.subsurface((176, PIRATE, 16, 16)),
+    "Samuel, Younger Twin": ENTITY_PORTRAITS.subsurface((192, PIRATE, 16, 16)),
+    "Jacquotte, the Lady": ENTITY_PORTRAITS.subsurface((208, PIRATE, 16, 16)),
+    "Lawrence Reed, the Son": ENTITY_PORTRAITS.subsurface((128, 0, 16, 16)),
+    "Morgan Reed, The Captain": ENTITY_PORTRAITS.subsurface((224, PIRATE, 16, 16)),
 
     'Nest Trooper': ENTITY_PORTRAITS.subsurface((0, NEST, 16, 16)),
     'Nest Shotgunner': ENTITY_PORTRAITS.subsurface((16, NEST, 16, 16)),
@@ -1594,6 +1626,13 @@ PORTRAITS_DICT = {
     'Nest Commander': ENTITY_PORTRAITS.subsurface((128, NEST, 16, 16)),
     'Nest Bunker': ENTITY_PORTRAITS.subsurface((144, NEST, 16, 16)),
     'Nest Heavy Trooper': ENTITY_PORTRAITS.subsurface((160, NEST, 16, 16)),
+    "Heaviest Trooper - Phase 1": ENTITY_PORTRAITS.subsurface((160+16, NEST, 16, 16)),
+    "Heaviest Trooper - Phase 2": ENTITY_PORTRAITS.subsurface((160+16, NEST, 16, 16)),
+    "Crow": ENTITY_PORTRAITS.subsurface((192, NEST, 16, 16)),
+    "Sparrow": ENTITY_PORTRAITS.subsurface((208, NEST, 16, 16)),
+    "Unknown Man": ENTITY_PORTRAITS.subsurface((224, NEST, 16, 16)),
+    "Heron": ENTITY_PORTRAITS.subsurface((224, NEST, 16, 16)),
+    "Vulture": ENTITY_PORTRAITS.subsurface((240, NEST, 16, 16)),
 
     'Gang Grunt': ENTITY_PORTRAITS.subsurface((0, GANG, 16, 16)),
     'Gang Shotgunner': ENTITY_PORTRAITS.subsurface((16, GANG, 16, 16)),
@@ -1601,6 +1640,13 @@ PORTRAITS_DICT = {
     'Gang Sniper': ENTITY_PORTRAITS.subsurface((32, GANG, 16, 16)),
     'Gang Pipe': ENTITY_PORTRAITS.subsurface((48, GANG, 16, 16)),
     'Gang Biker': ENTITY_PORTRAITS.subsurface((80, GANG, 16, 16)),
+    "Holder of 'III, L'Imperatrice'": ENTITY_PORTRAITS.subsurface((96, GANG, 16, 16)),
+    "Holder of 'IV, L'Empereur'": ENTITY_PORTRAITS.subsurface((112, GANG, 16, 16)),
+    "Holder of 'XI, La Force'": ENTITY_PORTRAITS.subsurface((128, GANG, 16, 16)),
+    "Holder of 'XII, Le Pendu'": ENTITY_PORTRAITS.subsurface((144, GANG, 16, 16)),
+    "Holder of 'XVII, L'Étoile'": ENTITY_PORTRAITS.subsurface((160, GANG, 16, 16)),
+    "Holder of 'XVIII, la Lune'": ENTITY_PORTRAITS.subsurface((176, GANG, 16, 16)),
+    "Holder of 'XIX, Le Soleil'": ENTITY_PORTRAITS.subsurface((192, GANG, 16, 16)),
 
     'Monolith': ENTITY_PORTRAITS.subsurface((0, ANOMALY, 16, 16)),
     'Eye': ENTITY_PORTRAITS.subsurface((16, ANOMALY, 16, 16)),
@@ -1608,15 +1654,32 @@ PORTRAITS_DICT = {
     'Spook': ENTITY_PORTRAITS.subsurface((80, ANOMALY, 16, 16)),
     'Slime': ENTITY_PORTRAITS.subsurface((48, ANOMALY, 16, 16)),
     'Snake': ENTITY_PORTRAITS.subsurface((64, ANOMALY, 16, 16)),
+    "Betelgeuse": ENTITY_PORTRAITS.subsurface((96, ANOMALY, 16, 16)),
 
     'CommieBot.Sickle': ENTITY_PORTRAITS.subsurface((0, COMMIE, 16, 16)),
     'CommieBot.Hammer': ENTITY_PORTRAITS.subsurface((16, COMMIE, 16, 16)),
     'CommieBot.Kamikaze': ENTITY_PORTRAITS.subsurface((32, COMMIE, 16, 16)),
     'CommieBot.Molotov': ENTITY_PORTRAITS.subsurface((48, COMMIE, 16, 16)),
     'CommieBot.Rifle': ENTITY_PORTRAITS.subsurface((80, COMMIE, 16, 16)),
+    "CommieBot.Tank": ENTITY_PORTRAITS.subsurface((64, COMMIE, 16, 16)),
+    "K1-S": ENTITY_PORTRAITS.subsurface((96, COMMIE, 16, 16)),
 
-
+    "Holder of 'I, Le Bateleur'": ENTITY_PORTRAITS.subsurface((128, MISC, 16, 16)),
+    "Holder of 'II, La Papesse'": ENTITY_PORTRAITS.subsurface((144, MISC, 16, 16)),
+    "Svenus": ENTITY_PORTRAITS.subsurface((48, MISC, 16, 16)),
+    "Holder of 'VII, Le Chariot'": ENTITY_PORTRAITS.subsurface((64, MISC, 16, 16)),
+    "Holder of 'VIII, La Justice'": ENTITY_PORTRAITS.subsurface((80, MISC, 16, 16)),    # Could be promoted to playable
+    "Holder of 'IX, La Roue de Fortune'": ENTITY_PORTRAITS.subsurface((160, MISC, 16, 16)),
+    "Holder of 'XIII, La Mort'": ENTITY_PORTRAITS.subsurface((16, MISC, 16, 16)),
+    "Holder of 'XIV, Temperance'": ENTITY_PORTRAITS.subsurface((96, MISC, 16, 16)),
+    "Holder of 'XV, Le Diable'": ENTITY_PORTRAITS.subsurface((112, MISC, 16, 16)),
+    "Holder of 'XVI, La Maison Dieu'": ENTITY_PORTRAITS.subsurface((176, MISC, 16, 16)),
+    "Holder of 'XX, Le Jugement'": ENTITY_PORTRAITS.subsurface((192, MISC, 16, 16)),
+    "Holder of 'XXI, Le Monde'": ENTITY_PORTRAITS.subsurface((240, FAC_1_Y, 16, 16)),
+    # "Padraig": ENTITY_PORTRAITS.subsurface((32, MISC, 16, 16)),
 }
+
+
 def choose_enemy_type(WIN, CLOCK, current_selection):
     # Build menu
     menu_options = {"Playable Character": []}

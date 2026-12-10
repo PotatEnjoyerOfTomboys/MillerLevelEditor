@@ -1379,3 +1379,94 @@ skill_repertory = {
          "free variables": {}
          },
 }
+
+
+
+#
+def wof_0(self, skill, entities, bullets):
+    self.status["Bullet x3"] += 60
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["Bullet x3"], size=2, angle_mod=3)
+
+
+def wof_1(self, skill, entities, bullets):
+    self.status["Fuller auto"] += 60
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["Fuller auto"], size=2, angle_mod=3)
+
+
+def wof_2(self, skill, entities, bullets):
+    # Speed up your bullets
+    self.status["Bullet speed up"] += 120
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["Bullet speed up"], size=2, angle_mod=2)
+
+
+def wof_3(self, skill, entities, bullets):
+    # Make your bullets last longer
+    self.status["Bullet duration up"] += 120
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["Bullet duration up"], size=4, angle_mod=3)
+
+
+def wof_4(self, skill, entities, bullets):
+    # Make your bullets bigger
+    self.status["Bullet radius up"] += 120
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["Bullet radius up"], size=4, angle_mod=4)
+
+
+def wof_5(self, skill, entities, bullets):
+    # Give no jam for 2 sec
+    self.status["No Jam"] += 120
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["No Jam"], size=4, angle_mod=5)
+
+
+def wof_6(self, skill, entities, bullets):
+    # Give crit boost for 2 sec
+    self.status["Crit boost"] += 120
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["Crit boost"], size=4, angle_mod=6)
+
+
+def wof_7(self, skill, entities, bullets):
+    # Give perfect aim for 2 sec
+    self.status["Perfect Aim"] += 120
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["Perfect Aim"], size=4, angle_mod=7)
+
+
+def wof_8(self, skill, entities, bullets):
+    self.status["Bullet x3"] += 30
+    self.status["Fuller auto"] += 30
+    self.status["Bullet duration up"] += 60
+    self.status["Bullet radius up"] += 60
+    self.status["No Jam"] += 60
+    self.status["Crit boost"] += 60
+    self.status["Perfect Aim"] += 60
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["Bullet x3"], size=2, angle_mod=3)
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["Fuller auto"], size=2, angle_mod=3)
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["Bullet speed up"], size=2, angle_mod=2)
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["Bullet duration up"], size=4, angle_mod=3)
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["Bullet radius up"], size=4, angle_mod=4)
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["No Jam"], size=4, angle_mod=5)
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["Crit boost"], size=4, angle_mod=6)
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(1.5, 3), 20, 18,
+                                 colour=Fun.STATUS_EFFECT_COLOUR["Perfect Aim"], size=4, angle_mod=7)
+
+
+def wof_9(self, skill, entities, bullets):
+    # Re roll for effects 2 times
+    for x in range(2):
+        [wof_0, wof_1, wof_2, wof_3, wof_4,
+         wof_5, wof_6, wof_7, wof_8, wof_9][random.randint(0, 9)](self, skill, entities, bullets)
+    Particles.random_particle_2_circle(entities, self.pos, random.uniform(4, 7), 20, 90,
+                                 colour=(0, 255, 0), size=8, angle_mod=random.randint(45, 90))

@@ -387,6 +387,9 @@ def buggy_move_away_point(self, move_target, dist):
         self.input["Down"] = angle - mod < self.free_var["Move angle"] < angle + mod or (self.input["Right"] or self.input["Left"]) and self.time % 3 != 0
 
 
+def empty_func(self, entities, level):
+    pass
+
 
 # |Player inputs|-------------------------------------------------------------------------------------------------------
 def player_input_keyboard(self, entities, level):
@@ -3063,7 +3066,7 @@ def enemy_input_nest_commander(self, entities,  level):
     nest_formation_input(self, entities, level)
 
     if not self.cutscene_mode:
-        if dodging(self, entities, "bullets", search_range=32, bullet_minimum=1, random_chance=(3, 0),
+        if dodging(self, entities, search_range=32, bullet_minimum=1, random_chance=(3, 0),
                    dodge_angles=(60, 120), dodge_vel=10, invulnerability_time=5):
             for x in range(3):
                 entities["particles"].append(Particles.Smoke(Fun.random_point_in_circle(self.pos, 32)))
@@ -3113,7 +3116,7 @@ def enemy_input_nest_cloaker(self, entities,  level):
     entity_spread_apart(self, entities, 32)
 
     if not self.cutscene_mode:
-        if dodging(self, entities, "bullets", search_range=32, bullet_minimum=1, random_chance=(3, 0),
+        if dodging(self, entities, search_range=32, bullet_minimum=1, random_chance=(3, 0),
                    dodge_angles=(60, 120), dodge_vel=10, invulnerability_time=5):
             for x in range(3):
                 entities["particles"].append(Particles.Smoke(Fun.random_point_in_circle(self.pos, 16)))
@@ -3199,7 +3202,7 @@ def enemy_input_nest_cloaker_sniper(self, entities,  level):
             break
 
     if not self.cutscene_mode:
-        if dodging(self, entities, "bullets", search_range=32, bullet_minimum=1, random_chance=(3, 0),
+        if dodging(self, entities, search_range=32, bullet_minimum=1, random_chance=(3, 0),
                    dodge_angles=(60, 120), dodge_vel=10, invulnerability_time=5):
             for x in range(3):
                 entities["particles"].append(Particles.Smoke(Fun.random_point_in_circle(self.pos, 16)))
@@ -3277,7 +3280,7 @@ def enemy_input_nest_flamer(self, entities,  level):
     nest_formation_input(self, entities, level)
 
     if not self.cutscene_mode:
-        if dodging(self, entities, "bullets", search_range=32, bullet_minimum=1, random_chance=(3, 0),
+        if dodging(self, entities, search_range=32, bullet_minimum=1, random_chance=(3, 0),
                    dodge_angles=(60, 120), dodge_vel=10, invulnerability_time=5):
             for x in range(3):
                 entities["particles"].append(Particles.Smoke(Fun.random_point_in_circle(self.pos, 16)))
@@ -3331,7 +3334,7 @@ def enemy_input_nest_demolisher(self, entities,  level):
     nest_formation_input(self, entities, level)
 
     if not self.cutscene_mode:
-        if dodging(self, entities, "bullets", search_range=32, bullet_minimum=1, random_chance=(3, 0),
+        if dodging(self, entities, search_range=32, bullet_minimum=1, random_chance=(3, 0),
                    dodge_angles=(60, 120), dodge_vel=10, invulnerability_time=5):
             for x in range(3):
                 entities["particles"].append(Particles.Smoke(Fun.random_point_in_circle(self.pos, 16)))

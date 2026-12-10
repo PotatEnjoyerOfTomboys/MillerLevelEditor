@@ -1,0 +1,70 @@
+{
+      "name": "Demo 3 - Boss Arena",
+      "events": {
+            "Spawn Boss": [
+                  "Spawn Boss",
+                  {
+                        "rects": [],
+                        "Conditions": "trigger_check_constant"
+                  },
+                  true,
+                  [
+                        "generic_event"
+                  ],
+                  {
+                        "Default Event Actions": [
+                              {
+                                    "Name": "Spawn the boss",
+                                    "Type": "spawn",
+                                    "Class": "Entity",
+                                    "Pos": [
+                                          16,
+                                          6,
+                                          1,
+                                          1
+                                    ],
+                                    "Angle": -90.0,
+                                    "ID": "Mary, the Kid",
+                                    "Team": "Enemies",
+                                    "Number of copies": 1
+                              }
+                        ]
+                  }
+            ],
+            "Win Condition": [
+                  "Win Condition",
+                  {
+                        "rects": [],
+                        "Conditions": "trigger_check_zero_enemies"
+                  },
+                  true,
+                  [
+                        "generic_event"
+                  ],
+                  {
+                        "Default Event Actions": [
+                              {
+                                    "Name": "Win",
+                                    "Type": "level end",
+                                    "End level state": "win"
+                              }
+                        ]
+                  }
+            ]
+      },
+      "free var": {},
+      "Characters": [
+            "Curtis",
+            "Lawrence",
+            "Mark",
+            "Vivianne",
+            "Lord",
+            "Emperor",
+            "Wizard",
+            "Sovereign",
+            "Duke",
+            "Jester",
+            "Condor",
+            "Agent Cardinal"
+      ]
+}

@@ -160,6 +160,11 @@ def spawn_enemy(entities, enemy: str, pos: [int, int], angle: float, team="Enemi
 
             "Test": (0, 0, 0),
             "Anomalies": (0, 0, 0),
+            # Goon
+            # Law Enforcement
+            # Mercs.
+            # Residents of Zoar
+            "Residents of Zoar": (0, 0, 0),
 
             "Zoar Colonists": (0, 0, 0),
             "THR-1": (0, 0, 0),

@@ -207,3 +207,7 @@ def rigel_on_death(self, entities, level):
     level["events"].append(
         Event.MissionEvent("Finishing", Event.trigger_on_for, False, [Event.change_scrolling_target], free_var={"Timer": 60 * 5, "Manual target": self.pos}))
 
+
+
+def crab_on_death(self, entities, bullets):
+    entities["particles"].append(Particles.RadioTransmission(Fun.SPRITE_RADIO_MAKOTO[5], ["Crab"], Fun.WHITE, 120))

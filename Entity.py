@@ -30,7 +30,7 @@ class Entity(Fun.Adam):
         'is_boss', 'is_player', 'is_targeted', 'is_targeting', 'og_info', 'time', 'status', 'no_shoot_state',
 
         # Defense
-        'damage_taken', 'armour', 'armour_break', 'max_armour', 'max_health', 'resistances', 'health',
+        'damage_taken', 'armour', 'armour_break', 'max_armour', 'max_health', 'resistances', 'health', 'health_bars',
 
         # Offense
         'crit', 'bullets_shot', 'reloading', 'shooting', 'shot_allowed', 'weapon', 'aim_angle', 'angle',
@@ -78,8 +78,21 @@ class Entity(Fun.Adam):
             self.ai_weapon_range_mod = info["weapon range mod"]
 
         # |Health and armour|-------------------------------------------------------------------------------------------
-        self.max_health = info["health"]
-        self.health = self.max_health
+        self.health_bars = []
+        if type(info["health"]) == list:
+            self.health_bars = info["health"].copy()
+            self.max_health = info["health"][0]
+            self.health_bars.pop(0)
+            self.health = self.max_health
+            #         self.health_bars = []
+            #         for x in info["health"]:
+            #             self.health_bars.append(x)
+            #
+            #         self.max_health = self.health_bars[0]
+            #         self.health_bars.pop(0)
+        else:
+            self.max_health = info["health"]
+            self.health = self.max_health
         self.max_armour = info["armour"]
         self.armour = info["armour"]
         self.resistances = info["damage resistances"].copy()
@@ -198,7 +211,10 @@ class Entity(Fun.Adam):
         self.shooting = False
 
         # |Functions|---------------------------------------------------------------------------------------------------
-        self.func_input = info["func input"]
+        if "func input" in info:
+            self.func_input = info["func input"]
+        else:
+            self.func_input = Entity_Input_Funcs.empty_func
         if type(self.func_input) == str:
             try:
                 self.func_input = getattr(sys.modules[__name__], self.func_input)
@@ -390,6 +406,14 @@ class Entity(Fun.Adam):
                                           self.pos[1] - 15 + round_scrolling[1]])
 
     def death(self, entities, level, scrolling_target_entities):
+        if self.health <= 0:
+            self.health = 0
+            # This make bosses have multiple health bars
+            if self.health_bars:
+                self.health = self.health_bars[0]
+                self.health_bars.pop(0)
+                return
+
         self.on_death(self, entities, level)
         if (self.team != "Players" or self.team in ["Player 0", "Player 1", "Player 2", "Player 3", "Player 4"]) or self.health > 0:
             return
@@ -452,7 +476,7 @@ class Entity(Fun.Adam):
 
 
 # |Utility|-------------------------------------------------------------------------------------------------------------
-def dodging(self, entities, bullets, search_range=100, bullet_minimum=2, random_chance=(3, 0),
+def dodging(self, entities, search_range=100, bullet_minimum=2, random_chance=(3, 0),
             dodge_angles=(60, 120), dodge_vel=15, invulnerability_time=25):
     if not random.randint(0, random_chance[0]) <= random_chance[1] or self.status["No damage"] != 0:
         return
@@ -466,6 +490,36 @@ def dodging(self, entities, bullets, search_range=100, bullet_minimum=2, random_
         self.status["No damage"] += invulnerability_time
 
         return True
+    return False
+
+
+def approach_dash(self, entities, deviation_angle=30, dash_vel=15, invulnerability_time=25,
+                  random_chance=(0, 0)):
+    # Make the boss dash toward the player
+    if self.status["No damage"] == 0:
+        if random.randint(0, random_chance[0]) <= random_chance[1]:
+            # Does the dodging part
+            dash_angle = self.angle + random.randint(-deviation_angle, deviation_angle)
+            self.vel[0] -= dash_vel * math.cos(dash_angle * math.pi / 180)
+            self.vel[1] -= dash_vel * math.sin(dash_angle * math.pi / 180)
+            self.status["No damage"] += invulnerability_time
+
+            return True
+    return False
+
+
+def retreat_dash(self, entities, dist, random_chance=(2, 0), deviation_angle=30, dash_vel=15,
+                 invulnerability_time=25, dist_minimum=300):
+    # Make the boss dash toward the player
+    if self.status["No damage"] == 0:
+        if random.randint(0, random_chance[0]) <= random_chance[1] and dist < dist_minimum:
+            # Does the dodging part
+            dash_angle = self.angle + random.randint(-deviation_angle, deviation_angle)
+            self.vel[0] += dash_vel * math.cos(dash_angle * math.pi / 180)
+            self.vel[1] += dash_vel * math.sin(dash_angle * math.pi / 180)
+            self.status["No damage"] += invulnerability_time
+
+            return True
     return False
 
 
@@ -1222,23 +1276,23 @@ GILG_RESIT = {"Physical": 0.6,  "Fire": 0.6,  "Explosion": 0.6,  "Energy": 0.6, 
 
 
 # No Name TSS resistance profiles
-RESISTANCES_NORMAL = {"Physical": 1, "Fire": 1, "Explosion": 1, "Energy": 1, "Melee": 1}
-RESISTANCES_FUCKING_INVINCIBLE = {"Physical": 0, "Fire": 0, "Explosion": 0, "Energy": 0, "Melee": 0}
-RESISTANCES_BOMB_SUIT = {"Physical": 0.75, "Fire": 1.5, "Explosion": 0.125, "Energy": 1, "Melee": 1}
-RESISTANCES_ASBESTOS_SUIT = {"Physical": 1.25, "Fire": 0.125, "Explosion": 1, "Energy": 1.25, "Melee": 1}
-RESISTANCES_ARMOURED = {"Physical": 0.75, "Fire": 0.75, "Explosion": 0.75, "Energy": 1.25, "Melee": 1}
-RESISTANCES_MACHINE = {"Physical": 1, "Fire": 0.25, "Explosion": 1.25, "Energy": 0.25, "Melee": 1}
+RESISTANCES_NORMAL = {"Physical": 1, "Fire": 1, "Explosion": 1, "Energy": 1, "Melee": 1, "Healing": 0}
+RESISTANCES_FUCKING_INVINCIBLE = {"Physical": 0, "Fire": 0, "Explosion": 0, "Energy": 0, "Melee": 0, "Healing": 0}
+RESISTANCES_BOMB_SUIT = {"Physical": 0.75, "Fire": 1.5, "Explosion": 0.125, "Energy": 1, "Melee": 1, "Healing": 0}
+RESISTANCES_ASBESTOS_SUIT = {"Physical": 1.25, "Fire": 0.125, "Explosion": 1, "Energy": 1.25, "Melee": 1, "Healing": 0}
+RESISTANCES_ARMOURED = {"Physical": 0.75, "Fire": 0.75, "Explosion": 0.75, "Energy": 1.25, "Melee": 1, "Healing": 0}
+RESISTANCES_MACHINE = {"Physical": 1, "Fire": 0.25, "Explosion": 1.25, "Energy": 0.25, "Melee": 1, "Healing": 0}
 # Boss
-RESISTANCES_BOSS_DEFAULT = {"Physical": 1, "Fire": 1, "Explosion": 1, "Energy": 1, "Melee": 2}
-RESISTANCES_MINIBOSS_DEFAULT = {"Physical": 1.5, "Fire": 1.5, "Explosion": 1.5, "Energy": 1.5, "Melee": 3}
-RESISTANCES_BOSS_HIEROPHANT = {"Physical": 1, "Fire": 0.4, "Explosion": 1.25, "Energy": 0.4, "Melee": 2}
-RESISTANCES_BOSS_EMPEROR_EMPRESS_PHASE1 = {"Physical": 0.8, "Fire": 1, "Explosion": 1, "Energy": 0.9, "Melee": 1.7}
-RESISTANCES_BOSS_EMPEROR_EMPRESS_PHASE2 = {"Physical": 0.7, "Fire": 0.8, "Explosion": 0.8, "Energy": 0.7, "Melee": 1.5}
-RESISTANCES_CRAB = {"Physical": 0.6, "Fire": 0.6, "Explosion": 0.6, "Energy": 0.6, "Melee": 1}
+RESISTANCES_BOSS_DEFAULT = {"Physical": 0.7, "Fire": 0.7, "Explosion": 0.7, "Energy": 0.7, "Melee": 2, "Healing": 0}
+RESISTANCES_MINIBOSS_DEFAULT = {"Physical": 1.5, "Fire": 1.5, "Explosion": 1.5, "Energy": 1.5, "Melee": 3, "Healing": 0}
+RESISTANCES_BOSS_HIEROPHANT = {"Physical": 1, "Fire": 0.4, "Explosion": 1.25, "Energy": 0.4, "Melee": 2, "Healing": 0}
+RESISTANCES_BOSS_EMPEROR_EMPRESS_PHASE1 = {"Physical": 0.8, "Fire": 1, "Explosion": 1, "Energy": 0.9, "Melee": 1.7, "Healing": 0}
+RESISTANCES_BOSS_EMPEROR_EMPRESS_PHASE2 = {"Physical": 0.7, "Fire": 0.8, "Explosion": 0.8, "Energy": 0.7, "Melee": 1.5, "Healing": 0}
+RESISTANCES_CRAB = {"Physical": 0.6, "Fire": 0.6, "Explosion": 0.6, "Energy": 0.6, "Melee": 1, "Healing": 0}
 # Ally resistances
-RESISTANCES_ALLY_DEFAULT = {"Physical": 1, "Fire": 1, "Explosion": 1, "Energy": 1, "Melee": 1}
-RESISTANCES_DOPPELGANGER = {"Physical": 2, "Fire": 2, "Explosion": 2, "Energy": 2, "Melee": 2}
-RESISTANCES_MAKOTO = {"Physical": 0.9, "Fire": 1, "Explosion": 1, "Energy": 1, "Melee": 0.9}
+RESISTANCES_ALLY_DEFAULT = {"Physical": 1, "Fire": 1, "Explosion": 1, "Energy": 1, "Melee": 1, "Healing": 0}
+RESISTANCES_DOPPELGANGER = {"Physical": 2, "Fire": 2, "Explosion": 2, "Energy": 2, "Melee": 2, "Healing": 0}
+RESISTANCES_MAKOTO = {"Physical": 0.9, "Fire": 1, "Explosion": 1, "Energy": 1, "Melee": 0.9, "Healing": 0}
 
 
 enemy_repertory = {
@@ -1881,8 +1935,8 @@ enemy_repertory = {
     # Curtis
     "Curtis (Boss)": {
         "name": "Curtis", "faction": "Zoar Colonists",
-        # "health": 200*4, "armour": 50, "damage resistances": CU_RESIT,
-        "health": 1, "armour": 1, "damage resistances": CU_RESIT,
+        "health": 200*4, "armour": 50, "damage resistances": CU_RESIT,
+        # "health": 1, "armour": 1, "damage resistances": CU_RESIT,
         "sprites": "Sprites/Player/Curtis.png",
 
         "dash": {"speed": DS_HO, "i-frames": 24, "charge": 25},
@@ -3120,6 +3174,1344 @@ enemy_repertory = {
          "sprites": "Sprites/Enemies/Commiebot.Hammer.png",
          "on death": "none",
          "free var": {}},
+
+    # No Name TSS Bosses
+    # Attack idea for a boss
+    #   launch some bullets that heal and other that harms, colour lets you know which do what
+    # |Story Bosses|----------------------------------------------------------------------------------------------------
+    # The Kid
+    #   3 Health bars, first one is really short
+    #   she moves at a medium pace, and she uses the Well Rounded
+    #   after the first health bar the gun can sometimes misfire and turns her into a cannonball which bounce around,
+    #   after that she'll be stunned
+    #   on the last health bar, she causes an explosion on each bounce
+    "Mary, the Kid":
+        {"name": "Mary, the Kid",
+        'faction': 'Pirate',
+         "targeting range": 10000,
+         "targeting angle": 180,
+         "wall hack": True,
+         "health": [150, 500, 500],
+         "armour": 0,
+         "damage resistances": RESISTANCES_NORMAL,
+         "thickness": 20,
+         "vel max": 3,
+         "speed": 1.25,
+         "friction": 1.25,
+         "weapon": "Well Rounded",
+         "func act": "kid_act",
+         "func draw": "kid_draw",
+         "sprites": "Sprites/Enemies/Bosses/The Kid.png",
+         "on death": "none",
+         "Runner": True,
+         "free var": {"Bonce mechanic": {
+             "Timer": 0,
+             "Angle": 0,
+             "Wall bump": 0,
+             "Wall bump cooldown": 0,
+         }}
+         },
+    # The Twin
+    #   During the whole fight some basic enemies can spawn
+    #   Older Twin
+    #       He uses 1 pistol and has relatively bad aim
+    #       He has an average fire rate, good range and high damage
+    #       He increases the spawn rate of the basic enemies just by being present on the level
+    #       Steady Aim
+    #           He'll stop moving to prepare a salvo of shots that have better precision
+    #           When he does this move, he'll have a laser sight to warn
+    "Charles, Older Twin":
+        {"name": "Charles, the older",
+        'faction': 'Pirate',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [350, 350],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 20,
+         "vel max": 3,
+         "speed": 1.25,
+         "friction": 1.25,
+         "weapon": "Charles' Pistol",
+         "act": "older_act",
+         "draw": "older_draw",
+         "sprites": "Sprites/Bosses/The Twin Older.png",
+         "on death": "older_on_death",
+         "free var": {
+             # This must be given a coordinate when spawning her in or else the switch mechanic won't work
+             "Aim time": 0,
+             "Next attack": "None",
+             "Slide Target": []
+         }
+         },
+    #   Younger Twin
+    #       "Stronger" of the twins
+    #       He gives buffs the normal enemies
+    #       Fights at melee ranges
+    #       Can slow down and stun the player, to give opportunities for the older twin
+    "Samuel, Younger Twin":
+        {"name": "Samuel, Younger Twin",
+        'faction': 'Pirate',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [350, 350],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 2.7,
+         "speed": 0.9,
+         "friction": 0.9,
+         "weapon": "Samuel's Fists",
+         "act": "younger_act",
+         "draw": "younger_draw",
+         "sprites": "Sprites/Bosses/The Twin Younger.png",
+         "on death": "younger_on_death",
+         "free var": {
+             "Next attack": "None",
+             "Slide Target": []
+         }
+         },
+    # The Lady
+    #   her fight is her making her MLG montage
+    #   She uses a sniper rifle, she likes to move around
+    #   at regular intervals she will switch carts
+    #   she throws grenades on the cart that she's moving away from
+    #   after the first health bar a time limit starts
+    #   if you stay too close to her, she'll make a melee attack that's gonna stun you and make her switch carts
+    "Jacquotte, the Lady":
+        {"name": "Jacquotte, the Lady",
+        'faction': 'Pirate',
+         "targeting range": 10000,
+         "targeting angle": 180,
+         "wall hack": False,
+         "health": [300, 375],
+         "armour": 0,
+         "damage resistances": RESISTANCES_NORMAL,
+         "thickness": 20,
+         "vel max": 3,
+         "speed": 1.25,
+         "friction": 1.25,
+         "weapon": "Musket 360",
+         "act": "lady_act",
+         "draw": "lady_draw",
+         "sprites": "Sprites/Bosses/The Lady.png",
+         "on death": "none",
+         "free var": {
+             # This must be given a coordinate when spawning her in or else the switch mechanic won't work
+             "Starting pos": [],
+             "Melee range time": 0,
+             "Force switch": False,
+             "Aim time": 0,
+             "Current Side": "Down",
+             "Next attack": "None",
+             "Slide Target": []
+         }
+         },
+    # The Son
+    #   He uses a cutlass and a pistol
+    #   Uses a version of steady aim that is faster but less accurate
+    #   Dash attack
+    #       Dash toward the player and do an attack if he is close enough,
+    #       if not he can do it again or follow up with his version of steady aims
+    #   Flaming Slash
+    #       Throws a large amount of "napalm" forward in an arc.
+    #       When it finished he either follows up with his version of steady aim or dash attack
+    #   On the last health bar, all sword attacks have a fire effect
+    "Lawrence Reed, the Son":
+        {"name": "Lawrence Reed, the Son",
+        'faction': 'Pirate',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [300, 400],
+         "armour": 0,
+         "damage resistances": RESISTANCES_NORMAL,
+         "thickness": 20,
+         "vel max": 3,
+         "speed": 1.25,
+         "friction": 1.25,
+         "weapon": "Son's handgun",
+         "act": "son_act",
+         "draw": "son_draw",
+         "sprites": "Sprites/Bosses/The Son.png",
+         "on death": "none",
+         "free var": {
+             "Sword Angle": 0,
+             "Sword cooldown": 0,
+             "Aim time": 0,
+             "Last attack": "None",
+             "Last stand attack": False
+         }
+         },
+    # The Captain
+    #   Uses some mechanics of the previous bosses
+    #       Same weapon as Mary
+    #       Punches a lot like Samuel
+    #       Throws grenades like Jacquotte
+    #       Uses a pistol like Lawrence
+    #   His weapon is a blunderbuss that shoots most of the game's bullets at the same time
+    #   The blunderbuss is his main damage dealer and his other attacks will make it harder to dodge it
+    #   Make him faster than Samuel
+    #   3 health bars
+    #       1st, nothing special, only does his basic attacks
+    #       2nd, will sometimes shoot you with a pistol if you're too far for the blunderbuss
+    #       3rd, start throwing incendiary grenades on some attack
+    #   Attacks
+    #       Combo
+    #           works like Samuel's attacks but has a different combo tree and most uses startup lag
+    #           |           |           |           |
+    #           Jab 1       Jab 2       Jab 3       Uppercut
+    #                       Slide       Charged     Hook
+    #                                   Slide       Charged
+    #                                               Cross
+    #           Either ends with shooting, Drive Punch or Grenade Barrage
+    #       Drive Punch
+    #           Morgan lunges forward and throws a punch
+    #           Shoots afterward
+    #       Grenade Barrage
+    #           On the last health bar, if the player is within range of the blunderbuss
+    #               Throws a few grenades that are set to blow up behind the player
+    #       Shooting
+    #           Use the blunderbuss
+    #           on the second and last health bar,
+    #               can shoot a pistol that is more accurate and deals more damage than the blunderbuss
+    "Morgan Reed, The Captain":
+        {"name": "Morgan Reed, The Captain",
+        'faction': 'Pirate',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [400, 300, 300, 300],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 2.7,
+         "speed": 0.9,
+         "friction": 0.9,
+         "weapon": "Captain's Blunder",
+         "act": "captain_act",
+         "draw": "captain_draw",
+         "sprites": "Sprites/Bosses/The Captain.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "Next attack": "None",
+             "Slide Target": []
+         }
+         },
+    # Unknown Man (The Heron, fight 1)
+    #   he's agile and uses 2 pistols.
+    #   After he uses one of those attacks he will be slowed down
+    #   He has a stamina bar with 3 segments, when dodging he loses 1 segment
+    #       He dodges almost everything
+    #   Pistol Attack
+    #       Flower Volley
+    #           Shoot all his bullets
+    #           After shooting each bullet, the angle of the next bullet deviates away from the boss
+    #       Inverted Flower Volley
+    #           Shoot all his bullets,
+    #           Shoots a few bullets toward his side,
+    #           These bullets last longer and bounce on walls
+    #       ??, use that for the second fight
+    #           Something that prevent the player from moving into a zone
+    #       Overload Thunder Beam (We are stealing form XC2 with this one)
+    #           After a small delay, the boss start shooting lots of electricity in a beam for a bit
+    #           The beam slowly aims toward the player
+    #   Electric attacks
+    #       Delayed Strike 1
+    #           A point near the boss is chosen
+    #           After a delay, a projectile is shot from that point toward the player
+    #           The angle at which the projectile is shot is indicated up until it is shot
+    #           Used with other attacks to make it harder to dodge
+    #       Delayed strike 2
+    #           After a delay, a projectile is shot from where the player is moving to toward the player
+    #           Used with other attacks to make it harder to dodge
+    "Unknown Man":
+        {"name": "Unknown Man",
+        'faction': 'Nest',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [500],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 4,
+         "speed": 1.2,
+         "friction": 0.4,
+         "weapon": "War and Peace",
+         "act": "heron_1_act",
+         "draw": "heron_draw",
+         "sprites": "Sprites/Bosses/Heron.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "Next pistol attack": "None",
+             "Next electricity attack": "None",
+             "Electricity cooldown": 120,
+             "Pistol angles": {"Left": 0, "Right": 0},
+             "Pistol angles mod": {"Left": 0, "Right": 0},
+             "Stamina": 3,
+         }
+         },
+    # Heaviest Trooper
+    # make it into 2 bosses just so it's easier to handle
+    #   move slowly with short burst of speed
+    #   utilise 2 heavy machine gun to shoot a barrage of bullets
+    #   can throw grenades, but he takes him a bit to do it which makes him vulnerable
+    #   If you get to far from him, he'll charge at you
+    #   Tries to maintain the player at "mid-range"
+    #   Has 2 health bars
+    #   On his second health bar he gets faster
+    # "Nest Heavy Machine Gun"
+    "Heaviest Trooper - Phase 1":
+        {"name": "Heaviest Trooper",
+        'faction': 'Nest',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [400],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 4,
+         "speed": 1.2,
+         "friction": 0.4,
+         "weapon": "Dual Nest Heavy Machine Gun",
+         "Faction": "Nest",
+         "func act": "heaviest_act_1",
+         "func draw": "heaviest_draw",
+         "sprites": "Sprites/Enemies/Bosses/Nest Heaviest Trooper 1.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "Next attack": "None",
+             "Gun angles": {"Left": 0, "Right": 0},
+             "Gun angles mod": {"Left": 0, "Right": 0},
+             "Burst count": 0
+         }
+         },
+    "Heaviest Trooper - Phase 2":
+        {"name": "Heaviest Trooper, again",
+        'faction': 'Nest',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [400],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 4,
+         "speed": 1.2,
+         "friction": 0.4,
+         "weapon": "Dual Nest Heavy Machine Gun",
+         "Faction": "Nest",
+         "func act": "heaviest_act_2",
+         "func draw": "heaviest_draw",
+         "sprites": "Sprites/Enemies/Bosses/Nest Heaviest Trooper 2.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "Next attack": "None",
+             "Gun angles": {"Left": 0, "Right": 0},
+             "Gun angles mod": {"Left": 0, "Right": 0},
+             "Burst count": 0
+         }
+         },
+    # Svenus, self proclaim mankind's magnum opus
+    #   His theme has to sound glorious
+    #   All his attacks are extremely telegraphed and hard to dodge
+    #   Hornet's swarm
+    #       Svenus takes a few moments to find nearby targets then charge at them one at a time
+    #   Razor Wind
+    #       Svenus does a cool sword slash that create razor wind
+    #       has an extremely wide angle
+    #   Big thrust
+    #       Svenus takes a few moments to aim then lunges at a target, uses razor wind
+    #   Counter-attack
+    #       When Svenus dodges of his last health bar, he can do an attack right away
+    #   3 Winds
+    #       3 razor wind that advance slowly
+    "Svenus":
+        {"name": "Svenus",
+         "faction": "Mercs.",
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [500, 300, 500],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 1.5,
+         "speed": 0.5,
+         "friction": 0.35,
+         "weapon": "Rapier",
+         "act": "svenus_act",
+         "draw": "svenus_draw",
+         "sprites": "Sprites/Bosses/Svenus.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "target pos": [],
+             "Current attack": "None",
+             "Start pos": [1632, -2496]
+         }
+         },
+    # The Crow
+    #   Uses the Anti-Material Rifle
+    #   she's a sniper and unlike The Lady she'll try to stay away from you
+    #   The closer you get to her, the faster she'll fire
+    #   If  you or the other gets too close, she'll do a melee attack that stuns, and she'll get a speed boost
+    #   Switch between ammo types on each reload if needed
+    #       high penetration, it's her normal ammo type, has the piercing effect
+    #       explosive, switch if the player is far away, goes boom boom. Can't move while using this ammo type
+    #       incendiary, she uses it at close range, acts more like a highly precise shotgun
+    "Crow":
+        {"name": "Crow",
+        'faction': 'Nest',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [500, 500],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 3.5,
+         "speed": 0.5,
+         "friction": 0.35,
+         "weapon": "Anti-Material Rifle",
+         "act": "crow_act",
+         "draw": "crow_draw",
+         "sprites": "Sprites/Bosses/Crow.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "target pos": [0, 0],
+             "Next attack": "None",
+             "target point": "H",
+             "rounds shot": 0,
+         }
+         },
+    # The Sparrow
+    #   Uses Shotgun Battery and grenades as weapons
+    #   Can get out of the stunned status twice as fast,
+    #   THINK FAST
+    #       The Sparrow charges at a target and throws a flashbang at the last moment
+    #       If dodged correctly, only the Sparrow gets stunned giving an opportunity for damage
+    #   Smoke ambush
+    #       Throws many smoke grenades and follow one of them to stay hidden
+    #       Uses slug until the smoke disappear
+    "Sparrow":
+        {"name": "Sparrow",
+        'faction': 'Nest',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [500, 500],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 3.5,
+         "speed": 0.5,
+         "friction": 0.35,
+         "weapon": "Shotgun Battery",
+         "act": "sparrow_act",
+         "draw": "sparrow_draw",
+         "sprites": "Sprites/Bosses/Sparrow.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "target pos": [],
+             "Next attack": "None",
+             "Ammo load": {"Low vel": 0, "Napalm": 0, "Flechette": 0, "Slug": 0,
+                           "Explosive": 0, "Buckshot": 0, "Dragon breath": 0, "High vel": 0}
+         }
+         },
+    # The Heron, fight 2
+    #   Uses the same attacks as the "Unknown man" for the first health bar
+    #   he's agile and uses 2 pistols.
+    #   Will use electricity to attack
+    #   After he uses one of those attacks he will be slowed down
+    #   All of his attacks involving electricity are extremely dangerous
+    #   Uses his pistols to maintain pressure on the player
+    #   He has a stamina bar with 3 segments, when dodging he loses 1 segment
+    "Heron":
+        {"name": "Heron",
+        'faction': 'Nest',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [200, 350, 450],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 4,
+         "speed": 1.2,
+         "friction": 0.4,
+         "weapon": "War and Peace",
+         "act": "heron_2_act",
+         "draw": "heron_draw",
+         "sprites": "Sprites/Bosses/Heron.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "Next pistol attack": "None",
+             "Next electricity attack": "None",
+             "Electricity cooldown": 120,
+             "Pistol angles": {"Left": 0, "Right": 0},
+             "Pistol angles mod": {"Left": 0, "Right": 0},
+             "Stamina": 3,
+             "Slide Target": [0, 0]
+         }
+         },
+    # The Vulture
+    #   Only has melee attacks
+    #   Automatically parry projectiles when reactive armour is active, this means melee is very effective
+    #   As he loses health bars the armour gets less and less effective, and he gets more aggressive
+    #   3 health bars
+    #   Drop kick
+    #       Gets a small speed boost than creates an explosion
+    #   Punch combo
+    #       Similar to the Captain's
+    #   Projectile boost
+    #       Place a projectile, dash backward and then punch it
+    #   Shockwave
+    #       Create a shockwave
+    #   Blast punch
+    #       Uses an explosion to propel himself toward the player
+    "Vulture":
+        {"name": "Vulture",
+        'faction': 'Nest',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [200, 250],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 2.3,
+         "speed": 0.9,
+         "friction": 1.9,
+         "weapon": "Vulture's Fists",
+         "act": "vulture_act",
+         "draw": "vulture_draw",
+         "sprites": "Sprites/Bosses/Vulture.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "Next attack": "None",
+             "Armour timer": 0
+         }
+         },
+    # Betelgeuse
+    #   Bullet hell
+    #   For each health bar depleted, Betelgeuse gains more patterns and less time between them
+    #   On the last health bar, Betelgeuse can use multiple patterns together
+    #   Pattern list and pattern downtime
+    #       Health bar 1    2.5 sec
+    #           Sword swarm
+    #               summons multiple homing swords around Betelgeuse
+    #           Bullet typhoon
+    #               shoot lots of bullets over time, the angle of the next bullets will be that of the precedent
+    #               bullet + 5
+    #           laser swipe
+    #               Spawn laser that turns
+    #           Seeker bullet
+    #               Shoot bullets in a circle, after a delay all bullets toward the player
+    #       Health bar 2    1.25
+    #           Burning Comet
+    #               Make a bunch of projectiles orbit Betelgeuse, after a bit all the projectiles are launch toward the
+    #               player   ,
+    #           Constellation
+    #               Shoots lots of bullets who slow-downs in a wave pattern, 3 circles
+    #       Health bar 3    no downtime and multiple can be used at the same time
+    #           No new patterns
+    "Betelgeuse":
+        {"name": "Betelgeuse",
+         "faction": "Anomalies",
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [400, 400, 600],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 0.75,
+         "speed": 0.5,
+         "friction": 0.05,
+         "weapon": "Betelgeuse",
+         "act": "betelgeuse_act",
+         "draw": "betelgeuse_draw",
+         "sprites": "Sprites/Bosses/Betelgeuse.png",
+         "on death": "betelgeuse_on_death",
+         "free var": {
+             "Starting pos": [],
+             "Startup lag 1": 0,
+             "Startup lag 2": 0,
+             "Cooldown": {"Startup lag 1": 0,
+                          "Startup lag 2": 0},
+             "Current attack": {"Startup lag 1": "None",
+                                "Startup lag 2": "None"},
+         }
+         },
+    # |Tarot card bosses|-----------------------------------------------------------------------------------------------
+    # Holder of 'I, Le Bateleur'
+    #   Caster
+    #   Uses the electric projectiles, in a way that is more flashy then effective
+    #   Power Grid
+    #       Base pattern
+    #   AC
+    #       Creates a beam of electricity
+    #   DC
+    #       It's really just a shotgun
+    #   Electric Eye
+    #       Serve as a get off me move, creates a ring of electricity but leaves her vulnerable after using it
+    #   Thunderstruck
+    #       Places an object that after a short time creates multiple projectile
+    #       The time between
+    "Holder of 'I, Le Bateleur'":
+        {"name": "Holder of 'I, Le Bateleur'",
+         "faction": "Residents of Zoar",
+         "targeting range": 10000,
+         "targeting angle": 180,
+         "wall hack": False,
+         "health": [200, 350, 350],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 25,
+         "vel max": 2.5,
+         "speed": 1.25,
+         "friction": 1.25,
+         "weapon": "Magician weapon",
+         "func act": "magician_act",
+         "func draw": "enemy_draw_no_gun",
+         "sprites": "Sprites/Enemies/Bosses/Magician.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "Next attack": "None",
+             "Last used": "None",
+             "Slide Target": []
+         }
+         },
+    # Holder of 'II, La Papesse'
+    #   Caster
+    #   Can only use noises to figure where the player is
+    #   Uses psychic powers as a mean of attack
+    #   Each has independents cooldown timers
+    #   Combustion
+    #       Generates a pilar of fire around the newest sound source
+    #       It takes a delay for it to start doing damage
+    #   Quake
+    #       Sends a wave through the ground to attack the player
+    #       She does it to force the player to move if he stand still for too long
+    #   Counter
+    #       When hearing a loud sound close by, the boss will try to counter the bullet by placing a "counter" bullet
+    #       between the boss and where the sound's position
+    #       She only does on the last health bar
+    "Holder of 'II, La Papesse'":
+        {"name": "Holder of 'II, La Papesse'",
+         "faction": "Residents of Zoar",
+         "targeting range": 10000,
+         "targeting angle": 0,
+         "wall hack": False,
+         "health": [200, 350, 350],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 20,
+         "vel max": 1.5,
+         "speed": 0.5,
+         "friction": 0.5,
+         "weapon": "Fish weapon",
+         "act": "priestess_act",
+         "draw": "priestess_draw",
+         "sprites": "Sprites/Bosses/High Priestess.png",
+         "on death": "none",
+         "free var": {
+             "Time no new sound": 0,
+             "Time with new sound": 0,
+             "Last sound position": [0, 0],
+
+             "Quake timer": 1,
+             "Combustion timer": 0,
+             "Combustion target": [],
+             "Dive timer": 0,
+             "Dive pos": [0, 0],
+             "Dive angle": 0,
+         }
+         },
+    # Holders of 'III, L'Impératrice' and 'IV, L'Empereur'
+    #   Holder of 'III, L'Impératrice'
+    #       Uses Dual Pistols
+    #       Speed up Holder of 'IV, L'Empereur' to give him more opportunities to attack
+    "Holder of 'III, L'Imperatrice'":
+        {"name": "Holder of 'III, L'Imperatrice'",
+        'faction': 'Street Gang',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [400, 450],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_EMPEROR_EMPRESS_PHASE1,
+         "thickness": 20,
+         "vel max": 5,
+         "speed": 1.5,
+         "friction": 1.25,
+         "weapon": "Dual Pistols",
+         "act": "empress_act",
+         "draw": "empress_draw",
+         "sprites": "Sprites/Bosses/Empress.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "Next attack": "None",
+             "Use buff on boss": [],
+             "Low friction cooldown": 0
+         }
+         },
+    #   Holder of 'IV, L'Empereur'
+    #       Uses GunBlade
+    #       Slow down the player to set up an attack for Holder of 'III, L'Impératrice'
+    "Holder of 'IV, L'Empereur'":
+        {"name": "Holder of 'IV, L'Empereur'",
+        'faction': 'Street Gang',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [400, 450],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_EMPEROR_EMPRESS_PHASE1,
+         "thickness": 20,
+         "vel max": 3,
+         "speed": 1,
+         "friction": 1,
+         "weapon": "GunBlade",
+         "act": "emperor_act",
+         "draw": "emperor_draw",
+         "sprites": "Sprites/Bosses/Emperor.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "Chain pos": [],
+             "gunblade cooldown": 320,
+             "chain cooldown": 250
+         }
+         },
+    # Holder of 'V, Le Pape'
+    #   Uses the Soviet Rifle
+    #   During the first health bar he'll only summons some robots
+    #   On the second health bar he'll start to shoot at the player
+    #   On the last health bar he'll start to move
+    #   He gives buffs to the other enemies
+    #   He's more of a bag of health then a challenge when alone
+    #   His attacks depends on summoned robots
+    "K1-S":
+        {"name": "K1-S",
+        'faction': 'CommieBot',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [600, 600],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_HIEROPHANT,
+         "thickness": 20,
+         "vel max": 5,
+         "speed": 1.25,
+         "friction": 1.25,
+         "weapon": "Boss Soviet Rifle",
+         "act": "hierophant_act",
+         "draw": "hierophant_draw",
+         "sprites": "Sprites/Bosses/Hierophant.png",
+         "on death": "none",
+         "free var": {
+             "Next attack": "Normal",
+             "Summon zone": False
+         }
+         },
+
+    # Holder of 'VII, Le Chariot'
+    #   Uses the sword projectiles
+    #   On the first health bar he only does close ranged attacks with only one sword
+    #   On the second health bar he starts to make long ranged attacks too and still only use one sword
+    #   On the last health bar he stops having a sword limit
+    #   The first 2 health bars, are small and the last one is massive
+    "Holder of 'VII, Le Chariot'":
+        {"name": "VII, Holder of 'Le Chariot'",
+         "faction": "Mercs.",
+         "targeting range": 10000,
+         "targeting angle": 180,
+         "wall hack": True,
+         "health": [200, 200, 500],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 2.4,
+         "speed": 0.5,
+         "friction": 0.5,
+         "weapon": "Arming Sword",
+         "act": "chariot_act",
+         "draw": "chariot_draw",
+         "sprites": "Sprites/Bosses/Chariot.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "Next attack": "None"
+         }
+         },
+    # Holder of 'VIII, La Justice'
+    #   After shooting 6 bullets, all her bullets will be redirected toward the player
+    #   On the X and y health bars, the bullets get faster as well
+    "Holder of 'VIII, La Justice'":
+        {"name": "IX, Holder of 'La Justice'",
+         "faction": "Mercs.",
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [300, 300, 300],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 5,
+         "speed": 1.25,
+         "friction": 1.25,
+         "weapon": "Black Powder Revolver",
+         "act": "justice_act",
+         "draw": "justice_draw",
+         "sprites": "Sprites/Bosses/Justice.png",
+         "on death": "none",
+         "free var": {
+             "Slide Target": []
+         }
+         },
+    "Holder of 'IX, La Roue de Fortune'":
+        {"name": "Holder of 'X, La Roue de Fortune'",
+         "faction": "Residents of Zoar",
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [250, 250, 250],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 28,
+         "vel max": 4,
+         "speed": 1.3,
+         "friction": 1.1,
+         "weapon": "Lucky Luty",
+         "func act": "wheel_act",
+         "func draw": "wheel_draw",
+         "sprites": "Sprites/Enemies/Bosses/Wheel of Fortune.png",
+         "on death": "none",
+         "free var": {
+             "Slide Target": [],
+             "Weapons": ["Lucky Luty", "Gambler's .21"],
+             "Current Weapon": 0,
+             "Next attack": "Slide",
+             "Startup lag": 0
+         }
+         },
+    # Holders of 'XI, La Force' and 'XII, Le Pendu'
+    #   You fight them in the sewers
+    #   Holder of 'XI, La Force'
+    #       Uses the lead pipe
+    #       Move using weapon angle
+    #       Charge
+    #           Charges toward the aim angle for a few instants
+    #           Add a particle of tha Kanji on his back
+    #       Home run
+    #           Places a bullet then do a swing to shoot it toward the player
+    #           A melee bullet shoots the bullet
+    #       Random Bullshit
+    #           Throws a bunch of items at the player
+    #           Charges afterward
+    #       Chain whip
+    #           Spins a chain around the boss for a little before wiping
+    "Holder of 'XI, La Force'":
+        {"name": "Holder of 'XI, La Force'",
+        'faction': 'Street Gang',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [500, 500],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 7,
+         "speed": 0.075,
+         "friction": 0.02,
+         "weapon": "Lead Pipe",
+         "act": "strength_act",
+         "draw": "strength_draw",
+         "sprites": "Sprites/Bosses/Strength.png",
+         "on death": "strength_hanged_on_death",
+         "free var": {
+             "Current attack": "Charge",
+             "Startup lag": 0,
+             "Modified angle": 0,
+             "Target": [],
+             "Last stand attack": False
+         }
+         },
+    #   Holder of 'XII, Le Pendu'
+    #       Uses the double barrel shotgun
+    #       When he takes damage while reloading, the reload time is halved
+    #       Reload time is long
+    #       Pattern 1
+    #           Shoots 5 bullets in a square
+    #       Pattern 2
+    #           Shoots 5 bullets in an arc
+    #       Pattern 3
+    #           Shoots 9 bullets divided in 3 arc (bullets in the same arc are closer than the arcs are to each other)
+    #       Pattern 4
+    #           Shoots 3 bullets in an inverted triangle
+    "Holder of 'XII, Le Pendu'":
+        {"name": "Holder of 'XII, Le Pendu'",
+        'faction': 'Street Gang',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [500, 500],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 5,
+         "speed": 1.25,
+         "friction": 1.25,
+         "weapon": "Double Barrel Shotgun",
+         "act": "hanged_act",
+         "draw": "hanged_draw",
+         "sprites": "Sprites/Bosses/Hanged.png",
+         "on death": "strength_hanged_on_death",
+         "free var": {
+             "Last stand attack": False
+         }
+         },
+    # Holder of 'XIII, La Mort'
+    #   Gunslinger
+    #   His bullets can counter yours
+    #   He will prioritize countering your bullets
+    #   Vulnerable when reloading
+    #   Uses variations of unarmed attacks along with the gun
+    #   Can teleport
+    "Holder of 'XIII, La Mort'":
+        {"name": "Holder of 'XIII, La Mort'",
+         "faction": "Anomaly",
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [500, 500],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 1.5,
+         "speed": 0.5,
+         "friction": 0.35,
+         "weapon": "Counter Pistol",
+         "act": "death_act",
+         "draw": "death_draw",
+         "sprites": "Sprites/Bosses/Death.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "bullet pos": [],
+             "Current attack": "Counter shoot",
+             "center of sand storm": [5952, -3072 - 64],
+             "teleport target": []
+         }
+         },
+    # Holder of 'XIV, Tempérance'
+    #   Uses a sword/shield and switch how he uses it between health bars
+    #   Stances
+    #       Punch, consist of many charge attacks, this stance make him move a lot across the area
+    #       Sword, lots of AOE
+    #       Shield, he can do better counters
+    #   on the last health bar he uses all the stances
+    #   staying in his back is a way to stay safe from the Punch and Sword stances
+    "Holder of 'XIV, Temperance'":
+        {"name": "Holder of 'XIV, Temperance'",
+         "faction": "Mercs.",
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [600, 600],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 1.5,
+         "speed": 0.5,
+         "friction": 0.35,
+         "weapon": "Temperance sword",
+         "act": "temperance_act",
+         "draw": "temperance_draw",
+         "sprites": "Sprites/Bosses/Temperance.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "target pos": [],
+             "Current attack": "None",
+             "Sword angle": 0,
+             "Sword angle 2": 0,
+             "Sword dist": 0,
+             "Twin slash time": 0,
+         }
+         },
+    # Holder of 'XV, Le Diable'
+    #   Command the familiars to attack
+    #   Uses some "summoned words"
+    #   The boss doesn't move
+    #   if you stay close to the boss for too long, she'll make a melee attack
+    "Holder of 'XV, Le Diable'":
+        {"name": "Holder of 'XV, Le Diable'",
+         "faction": "Mercs.",
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [200, 400, 600],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 1.5,
+         "speed": 0.5,
+         "friction": 0.35,
+         "weapon": "Devil Naginata",
+         "act": "devil_act",
+         "draw": "devil_draw",
+         "sprites": "Sprites/Bosses/Devil.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "Starting pos": [],
+             "Current attack": "None",
+             "Familiar 1": {"Pos": -60,
+                            "Cooldown": 100,
+                            "Next attack": "Devil familiar 1 A",
+                            "Active": False},
+             "Familiar 2": {"Pos": 60,
+                            "Cooldown": 100,
+                            "Next attack": "Devil familiar 2 A",
+                            "Active": False},
+         }
+         },
+    # Holder of 'XVI, La Maison Dieu'
+    #   Uses a minigun
+    #   Shoot volleys of fire
+    #   Places traps around the arena to restrict your movement
+    #   The traps are thrown using bullets that deal no damage
+    #   Shrapnel
+    #       Throws a singular shrapnel land mine at high speeds, the laser points toward the Tower
+    #   Timed
+    #       Shoots 3 timed landmines in an arc, bullets slowdown
+    #   Laser
+    #       throws 2 laser landmines, bullets are bouncing and are shot backward,
+    "Holder of 'XVI, La Maison Dieu'":
+        {"name": "Holder of 'XVI, La Maison Dieu'",
+         "faction": "Residents of Zoar",
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [600, 600],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 1.5,
+         "speed": 0.5,
+         "friction": 0.35,
+         "weapon": "Smol guun",
+         "act": "tower_act",
+         "draw": "tower_draw",
+         "sprites": "Sprites/Bosses/Tower.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "Current attack": "None",
+             "Direction": 1,
+             "Angle of attack": 0  # Airplane joke
+         }
+         },
+    # Holders of 'XVII, L'Étoile', 'XVIII, la Moon' and 'XIX, Le Sun'
+    #   Holder of 'XVII, L'Étoile'
+    #       Stay far away from the player and try to snipe him
+    #       Shooting star
+    #           Hit scan attack whit extreme range
+    #       Constellation
+    #           Shoots 3 bullets spinning together
+    "Holder of 'XVII, L'Étoile'":
+        {"name": "Holder of 'XVII, L'Étoile'",
+        'faction': 'Street Gang',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [600],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 3,
+         "speed": 0.5,
+         "friction": 0.35,
+         "weapon": "Nest Rifle",
+         "act": "star_act",
+         "draw": "star_draw",
+         "sprites": "Sprites/Bosses/Lizard Star.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "target pos": [],
+             "Next attack": "None",
+         }
+         },
+    #   Holder of 'XVIII, la Lune'
+    #       try to set up opportunities for Holder of 'XVII, L'Étoile' and Holder of 'XIX, Le Sun' by switching his
+    #       position with the player
+    #       Can dash to move quickly
+    #       Can't attack
+    #       Switches positions with Sun when
+    #           the circle of fire attack is charged passed the first the first third and before it's last one
+    #           Sun is out of range for all attacks
+    #       Switches positions with Star when
+    #           Star is too close
+    #       He surrenders if he's th only one left
+    "Holder of 'XVIII, la Lune'":
+        {"name": "Holder of 'XVIII, la Lune'",
+        'faction': 'Street Gang',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [600],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 6.5,
+         "speed": 0.7,
+         "friction": 0.5,
+         "weapon": "Temperance sword",
+         "act": "moon_act",
+         "draw": "moon_draw",
+         "sprites": "Sprites/Bosses/Lizard Moon.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "target pos": [],
+             "Next attack": "None",
+         }
+         },
+    #   Holder of 'XIX, Le Sun'
+    #       close range threat, devastating attacks at close range and has poor movement
+    #       can't move when preparing an attack,
+    #       Ring of fire
+    #           Big AoE centered around him, does it when he's close to the player
+    #       Big punch
+    #           Takes a bit to charge, lunges the boss toward the target, uses it when the player is a mid range
+    #       Fire wave
+    #           Works like using the Justice skill with the Sun skill
+    "Holder of 'XIX, Le Soleil'":
+        {"name": "Holder of 'XIX, Le Soleil'",
+        'faction': 'Street Gang',
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [600],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 1.5,
+         "speed": 0.5,
+         "friction": 0.35,
+         "weapon": "Nest Knife",
+         "act": "sun_act",
+         "draw": "sun_draw",
+         "sprites": "Sprites/Bosses/Lizard Sun.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "target pos": [],
+             "Next attack": "None",
+         }
+         },
+    # Holder of 'XX, Le Jugement'
+    #   Uses big bullet patterns
+    #   Expansion
+    #       Shoots 2 waves of 8 slow bullets that expand as they move
+    #   Divorce Spiral
+    #       This is divorce spiral all over again
+    #   Power line
+    #       Works like the explosive attack of the Sparrow
+    #   .
+    #       .
+    "Holder of 'XX, Le Jugement'":
+        {"name": "Holder of 'XX, Le Jugement'",
+         "faction": "Residents of Zoar",
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": False,
+         "health": [200, 400],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 1.5,
+         "speed": 0.5,
+         "friction": 0.35,
+         "weapon": "Temperance sword",
+         "act": "judgement_act",
+         "draw": "judgement_draw",
+         "sprites": "Sprites/Bosses/Judgement.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "target pos": [],
+             "Starting pos": [],
+             "Current attack": "None",
+         }
+         },
+    # Holder of 'XXI, Le Monde'
+    #   uses gravity to make you suffer
+    #   Crush.
+    #       Creates a small gravity well around the field that inflict constant damage when too close
+    #   Coalesce.
+    #       pull the player toward the boss.
+    #       the boss will try to punch the player as he passes by
+    #       There's a minimum time delay for the boss to do the punch
+    #   Pull.
+    #       Pull the player toward one of the 4 cardinal locations, preventing him from moving on one of the 2 axis
+    #       then the boss will shoot projectiles at the player
+    #   Gravitational wave
+    #       Shoots projectile in a wave pattern
+    #   Orbit
+    #       .
+    #   Tide
+    #       Shoots bullets in 3 small arcs which move back and forth
+    "Holder of 'XXI, Le Monde'":
+        {"name": "Holder of 'XXI, Le Monde'",
+         "faction": "FAC-1",
+         "targeting range": 10000,
+         "targeting angle": 15,
+         "wall hack": True,
+         "health": [500, 1000],
+         "armour": 0,
+         "damage resistances": RESISTANCES_BOSS_DEFAULT,
+         "thickness": 24,
+         "vel max": 1.5,
+         "speed": 0.5,
+         "friction": 0.35,
+         "weapon": "Temperance sword",
+         "act": "world_act",
+         "draw": "world_draw",
+         "sprites": "Sprites/Bosses/World.png",
+         "on death": "none",
+         "free var": {
+             "Startup lag": 0,
+             "target pos": [],
+             "Starting pos": [],
+             "Current attack": "None",
+             "Pattern count": 0,
+             "Pull time": 1000,
+             "Pull angle": 0,
+             "Pull change angle": True,
+             "Pull attack did": False,
+             "Push Direction": 0,
+             "Push Duration": 0,
+             "Estimated hit time": Fun.BIG_INT
+         }
+         },
+    # |Crab|------------------------------------------------------------------------------------------------------------
+    "The Crab":
+        {"name": "The Crab",
+        'faction': 'Test',
+         "type": "Elite",
+         "archetype": "Crab",
+         "targeting range": 10000, "targeting angle": 360, "stealth mod": S_MH, "stealth counter": C_LM,
+         "wall hack": True,
+         "health": 400, "armour": 0, "damage resistances": {"Physical": 0.6, "Fire": 0.6, "Explosion": 0.6, "Energy": 0.6, "Melee": 1},
+         "thickness": 48,
+         "vel max": 1,
+         "speed": 0.5,
+         "friction": 0.5,
+         "weapon": "Fish weapon",
+
+         "func act": "crab_act",
+         "func draw": "crab_draw",
+         "sprites": [],
+         "on death": "crab_on_death",
+         "free var": {
+             "Startup lag": 0,
+             # Attack stuff
+             "Spit length": 1,
+             "Spit duration": 0,
+             "Next pincer": "Right",
+             "Position history": [],
+             "Start pos": [],
+             # Draw stuff below
+             # [[joint pos], bone angle, bone velocity, bone length, bone width, bone colour]
+             "Leg Right Top": [
+                 [[10, -110], 10, 0, 20, 5, (215, 125, 0)],
+                 [[], 20, 0, 15, 5, (155, 50, 0)],
+                 [[], -30, 0, 10, 5, (215, 125, 0)]
+             ],
+             "Leg Right": [
+                 [[10, -90], 10, 0, 25, 6, (235, 125, 0)],
+                 [[], 20, 0, 15, 5, (155, 50, 0)],
+                 [[], -30, 0, 10, 5, (235, 125, 0)]
+             ],
+             "Leg Right Bottom": [
+                 [[10, -70], 10, 0, 30, 8, (255, 125, 0)],
+                 [[], 20, 0, 15, 5, (155, 50, 0)],
+                 [[], -30, 0, 10, 5, (255, 125, 0)]
+             ],
+             "Leg Left Top": [
+                 [[10, 110], 10, 0, 20, 5, (215, 125, 0)],
+                 [[], -20, 0, 15, 5, (155, 50, 0)],
+                 [[], 30, 0, 10, 5, (215, 125, 0)]
+             ],
+             "Leg Left": [
+                 [[10, 90], 10, 0, 25, 6, (235, 125, 0)],
+                 [[], -20, 0, 15, 5, (155, 50, 0)],
+                 [[], 30, 0, 10, 5, (235, 125, 0)]
+             ],
+             "Leg Left Bottom": [
+                 [[10, 70], 10, 0, 30, 8, (255, 125, 0)],
+                 [[], -20, 0, 15, 5, (155, 50, 0)],
+                 [[], 30, 0, 10, 5, (255, 125, 0)]
+             ],
+             "Left Eye": [
+                 [[8, 30], 0, 0, 10, 5, (255, 175, 100)],
+                 [[], 0, 0, 5, 5, Fun.WHITE],
+                 [[], -180, 0, 2, 2, Fun.DARK]
+             ],
+             "Right Eye": [
+                 [[8, -30], 0, 0, 10, 5, (255, 175, 100)],
+                 [[], 0, 0, 5, 5, Fun.WHITE],
+                 [[], -180, 0, 2, 2, Fun.DARK]
+             ],
+             "Left Pincer": [
+                 [[12, 60], 0, 0, 15, 5, (255, 175, 100)],
+                 [[], 0, 0, 10, 5, Fun.AMBER]
+             ],
+             "Right Pincer": [
+                 [[12, -60], 0, 0, 15, 5, (255, 175, 100)],
+                 [[], 0, 0, 10, 5, Fun.AMBER]
+             ],
+             "Pincer Sections": {
+                 "Colours": {
+                     "Top Left Points": (255, 175, 100),
+                     "Bottom Left Points": Fun.AMBER_LIGHT,
+                     "Top Right Points": (255, 175, 100),
+                     "Bottom Right Points": Fun.AMBER_LIGHT
+                 },
+                 "Bottom Right Points": [
+                     [180 + 65, 5 / 3 * 2], [40 + 65, 8], [2 + 65, 16], [-5 + 65, 26 / 3 * 2], [2 + 65, 10]
+                 ],
+                 "Top Right Points": [
+                     [-180 + 60, 5], [-40 + 60, 12], [-2 + 60, 24], [5 + 60, 26], [-2 + 60, 15]
+                 ],
+                 "Bottom Left Points": [
+                     [-180 - 65, 5 / 3 * 2], [-40 - 65, 8], [-2 - 65, 16], [5 - 65, 26 / 3 * 2], [-2 - 65, 10]
+                 ],
+                 "Top Left Points": [
+                     [180 - 60, 5], [40 - 60, 12], [2 - 60, 24], [-5 - 60, 26], [2 - 60, 15]
+                 ]
+             },
+         }
+         }
 }
 
 
@@ -3127,15 +4519,24 @@ def how_many_attacks_to_kill_everyone(damage, damage_type):
     for repertory in [player_repertory, enemy_repertory]:
         print("___")
         for count, e in enumerate(repertory):
-            health = repertory[e]["health"] + repertory[e]["armour"]
+            if type(repertory[e]["health"]) == list:
+                health = sum(repertory[e]["health"])
+            else:
+                health = repertory[e]["health"] + repertory[e]["armour"]
             attack_count = 0
-            while health > 0:
-                health -= damage * repertory[e]["damage resistances"][damage_type]
-                attack_count += 1
+            damage_to_take = damage * repertory[e]["damage resistances"][damage_type]
+            if damage_to_take != 0:
+                while health > 0:
+                    health -= damage_to_take
+                    attack_count += 1
+            else:
+                attack_count = '"lol"'
             if count % 7 == 0:
                 print(count)
-            print(f'{repertory[e]["name"]} takes {attack_count} attacks')
+            print(f'{e} takes {attack_count} attacks')
 
+
+# how_many_attacks_to_kill_everyone(10, "Melee")
 
 
 unified_entity_repertory = {}
