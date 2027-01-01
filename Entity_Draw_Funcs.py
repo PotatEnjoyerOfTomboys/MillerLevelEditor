@@ -607,6 +607,34 @@ def heaviest_draw(self, WIN, scrolling):
                    [5, 3], 180 - self.free_var["Gun angles"]["Right"] - angle_to_add_right)
 
 
+def betelgeuse_draw(self, WIN, scrolling):
+    entity_direction = Fun.get_entity_direction(self.angle)
+    frame_to_get = 0
+    action_type = "Walk"
+    # allow_change = False
+
+    self.animation_counter["Walk"] += 1
+    #     else:
+    #         self.animation_counter["Walk"] = 0
+    if self.time_alive % 4 == 0:
+        frame_to_get = self.animation_counter[action_type] // 7 % (
+                len(self.sprites[entity_direction][action_type]) - 1) + 1
+    # Draw the wings
+    for x in [1, -1]:
+        pos = Fun.move_with_vel_angle(self.pos, 16, self.aim_angle + 135 * x)
+        pos = [pos[0] - self.vel[0], pos[1] - self.vel[1]]
+        for y in range(4):
+            temp_pos = Fun.move_with_vel_angle(pos, 12 * y, self.aim_angle + [90, 115, 105, 80][y] * x)
+            temp_pos = [temp_pos[0] - self.vel[0] * (2 + 2 * y), temp_pos[1] - self.vel[1] * (2 + 2 * y)]
+            Fun.draw_sprite(WIN, Fun.SPRITE_WING,
+                            temp_pos,
+                            scrolling)
+
+    # Draws the player
+    sprite_drawn = self.sprites[entity_direction][action_type][frame_to_get]
+    WIN.blit(sprite_drawn, (self.pos[0] - 16 + scrolling[0], self.pos[1] - 16 + scrolling[1]))
+
+
 def wheel_draw(self, WIN, scrolling):
     enemy_draw_no_gun(self, WIN, scrolling)
 

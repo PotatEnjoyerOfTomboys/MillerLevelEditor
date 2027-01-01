@@ -391,6 +391,14 @@ def empty_func(self, entities, level):
     pass
 
 
+def advanced_aim(self, aim_target, dist):
+    bullet_travel_time = dist / self.weapon.bullet_info[0] * 1.4
+    for count, pos in enumerate(aim_target):
+        aim_target[count] += self.target.vel[count] * bullet_travel_time
+    # Get new angle
+    self.angle = Fun.angle_between(aim_target, self.pos)
+    pass
+
 # |Player inputs|-------------------------------------------------------------------------------------------------------
 def player_input_keyboard(self, entities, level):
     Fun.keyboard_mouse_input(self, pg.key.get_pressed(), pg.mouse.get_pressed(3))
@@ -2748,18 +2756,18 @@ def enemy_input_crazies_type_1(self, entities, level):
         if not true_target:
             # Check if something is in range
             if Fun.check_point_in_circle(100, self.pos[0], self.pos[1],
-                                         true_target[0],
-                                         true_target[1]) \
+                                         self.target.pos[0],
+                                         self.target.pos[1]) \
                     and random.randint(0, self.weapon.fire_rate // 2) == 0:
                 self.input["Shoot"] = True
             if not self.input["Shoot"]:
                 if Fun.check_point_in_circle(500, self.pos[0], self.pos[1],
-                                             true_target[0],
-                                             true_target[1]) \
+                                             self.target.pos[0],
+                                             self.target.pos[1]) \
                         and random.randint(0, self.weapon.fire_rate) == 0:
                     self.input["Alt fire"] = True
 
-        entity_move_toward_point(self, true_target, 2)
+        entity_move_toward_point(self, self.target.pos, 2)
         # Reloading
         if self.weapon.ammo == 0 and self.weapon.ammo_pool > 0:
             self.input["Reload"] = True
@@ -2890,6 +2898,8 @@ def enemy_input_nest_trooper(self, entities, level):
 
     if target:
         aim_target, move_target, og_dist = entity_get_aim_move_target(self, target)
+
+        advanced_aim(self, aim_target, og_dist)
 
         true_target = universal_pathfinding(self, level, move_target)
         if not true_target:

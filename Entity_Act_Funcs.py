@@ -28,7 +28,9 @@ def draw_aim_line(self, entities):
     length = self.weapon.range + 20
 
     # Draw the lines
-    mod = self.free_var["Startup lag"]/self.free_var["Startup time"]
+    mod = 1
+    if "Startup lag" in self.free_var:
+        mod = self.free_var["Startup lag"]/self.free_var["Startup time"]
 
     colour_index = [1]
     if "aim line colour" in self.free_var:
@@ -2536,7 +2538,95 @@ def heaviest_act_2(self, entities, level):
     #
 
 
-# TODO: Give her a 'spellcard'
+def betelgeuse_act(self, entities, level):
+    if self.time_alive == 0:
+        self.free_var["Starting pos"] = [self.pos[0], self.pos[1]]
+    modified_entities = {"players": [entities["players"][0]], "sounds": []}
+    target, original_target, target_angle = Fun.enemy_target_detection(self, modified_entities, level)
+    self.draw_aim_line = False
+    # |Inputs|----------------------------------------------------------------------------------------------------------
+    self.input = {"Up": False, "Right": False, "Left": False, "Down": False, "Primary": False, "Secondary": False}
+    dist = 0
+    og_dist = 0
+    og_dist = Fun.distance_between(self.free_var["Starting pos"], self.pos)
+
+    if og_dist > 8 and self.status["Forced Slide"] == 0:
+        self.input["Right"] = self.pos[0] < self.free_var["Starting pos"][0]
+        self.input["Left"] = self.pos[0] > self.free_var["Starting pos"][0]
+        self.input["Down"] = self.pos[1] < self.free_var["Starting pos"][1]
+        self.input["Up"] = self.pos[1] > self.free_var["Starting pos"][1]
+
+    # Targeting system
+    if target:
+        self.angle = Fun.angle_between(original_target, self.pos)
+
+    bullet_to_dodge = Fun.find_closest_bullet_types_in_circle(
+        self, bullets, 32, "enemies",
+        [Bullets.Bullet,
+         Bullets.Fire, Bullets.Napalm,
+         Bullets.Missile])
+
+    if bullet_to_dodge:
+        # dodge_pos = Fun.move_with_vel_angle(self.pos, bullet_to_dodge.radius, bullet_to_dodge.angle  - 75)
+        dodge_pos = bullet_to_dodge.pos
+        self.input["Right"] = self.pos[0] > dodge_pos[0]
+        self.input["Left"] = self.pos[0] < dodge_pos[0]
+        self.input["Down"] = self.pos[1] > dodge_pos[1]
+        self.input["Up"] = self.pos[1] < dodge_pos[1]
+
+
+    Fun.aim_system(self, self.weapon)
+
+    # Fun.stunned_manager(self)
+    self.status["Stunned"] = 0
+    Fun.cutscene_mode(self, entities, bullets)
+
+    Fun.movement_entity(self)
+
+    # |The part where the AI does things|-------------------------------------------------------------------------------
+    self.weapon.passive(self, entities, bullets)
+    if self.no_shoot_state == 0:
+        attack_queues = ["Startup lag 1"]
+        if not self.health_bars:
+            attack_queues = ["Startup lag 1", "Startup lag 2"]
+        #              "Startup lag 1": 0,
+        #              "Startup lag 2": 0,
+        #              "Cooldown": {"Startup lag 1": 0,
+        #                           "Startup lag 2": 0},
+        #              "Current attack": {"Startup lag 1": 0,
+        #                                 "Startup lag 2": 0},
+        for a in attack_queues:
+            if self.free_var["Cooldown"][a] <= 0:
+                # Do attacks
+                {
+                    "None": betelgeuse_laser_swipe,
+                    "Sword swarm": betelgeuse_sword_swarm,
+                    "Bullet typhoon": betelgeuse_bullet_typhoon,
+                    "Laser swipe": betelgeuse_laser_swipe,
+                    "Seeker bullet": betelgeuse_seeker_bullet,
+
+                    "Burning bullet": betelgeuse_burning_comet,
+                    "Constellation": betelgeuse_constellation,
+
+                }[self.free_var["Current attack"][a]](self, entities, bullets, cooldown_key=a)
+            else:
+                self.free_var["Cooldown"][a] -= 1
+    else:
+        self.no_shoot_state -= 1
+    # |Movement Output|-------------------------------------------------------------------------------------------------
+    Fun.movement_output(self, level)
+    # Add wings
+    # |Status Effects|--------------------------------------------------------------------------------------------------
+    if self.status["No damage"] == 0:
+        self.damage_taken = False
+
+    for effect in self.status:
+        if self.status[effect] > 0:
+            self.status[effect] -= 1
+    #
+
+
+# TODO: Give her a 'spell card'
 def magician_act(self, entities, level):
     # Input functions are the IA for an enemy
     target, original_target, target_angle = Entity_Input_Funcs.entity_target_detection(self, entities, level)

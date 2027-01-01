@@ -1029,6 +1029,160 @@ def heaviest_grenades(self, entities, level):
     # elif self.free_var['Startup lag'] == 1:
 
 
+
+def betelgeuse_sword_swarm(self, entities, bullets, cooldown_key="Startup lag 1"):
+    # Sword swarm
+    #   summons multiple homing swords around Betelgeuse
+    if self.free_var[cooldown_key] % 10 == 0:
+        Fun.play_sound("Betel 4")
+        mod = self.free_var[cooldown_key]
+        bullets["players"].append(Bullets.HomingSword(
+            Fun.move_with_vel_angle(self.pos, 50, mod * 3), mod * 3,
+            [13, 250, 30, 10,
+             {"Swing Speed": 0, "Swing Limit": [], "Targeting range": 750, "Targeting time": 100,
+              "Target": "players", "Colour": Fun.LIGHT_TEAL }]))
+
+    if start_up_lag_handler(self, 120, key=cooldown_key):
+        self.free_var["Cooldown"][cooldown_key] += [20, 90, 150][len(self.health_bars)]
+        mod = 2
+        if len(self.health_bars) < 2:
+            mod = 4
+        self.free_var["Current attack"][cooldown_key] = [
+            "Bullet typhoon", "Laser swipe", "Seeker bullet",
+            "Burning bullet",  "Constellation"
+        ][random.randint(0, mod)]
+    #
+
+
+def betelgeuse_bullet_typhoon(self, entities, bullets, cooldown_key="Startup lag 1"):
+    # Bullet typhoon
+    #   shoot lots of bullets over time, the angle of the next bullets will be that of the precedent
+    #   bullet + 5
+    if self.free_var[cooldown_key] % 10 == 0:
+        Fun.play_sound("Betel 3")
+        for x in [0, 120, 240]:
+            angle = x + (self.free_var[cooldown_key] * {"Startup lag 1": 1, "Startup lag 2": -1}[cooldown_key])
+
+            pos = self.pos
+            info = [1.5, 500, 5, 10, {"Piercing": False, "Smoke": False, "Colour": Fun.DARK_TEAL}]
+            bullets["players"].append(Bullets.Bullet([pos[0], pos[1]], angle, info))
+
+    if start_up_lag_handler(self, 180, key=cooldown_key):
+        self.free_var["Cooldown"][cooldown_key] += [20, 90, 150][len(self.health_bars)]
+        mod = 2
+        if len(self.health_bars) < 2:
+            mod = 4
+        self.free_var["Current attack"][cooldown_key] = [
+            "Sword swarm", "Laser swipe", "Seeker bullet",
+            "Burning bullet",  "Constellation"
+        ][random.randint(0, mod)]
+    #
+
+
+def betelgeuse_laser_swipe(self, entities, bullets, cooldown_key="Startup lag 1"):
+    # Laser swipe
+    #   Spawn laser that turns
+    if self.free_var[cooldown_key] % 30 == 0:
+        dist = 196
+        duration = 240
+        # "angle rate"
+        info = [0, duration, 0, 5, {
+            "Colour": Fun.LIGHT_TEAL, "Growth": 2,
+            "Bullet mod": [
+                {"angle rate": 0.5 * {"Startup lag 1": 1, "Startup lag 2": -1}[cooldown_key], "Interval": 1},
+                {"Growth": 0, "Target time": duration - 60}
+            ]}]
+        for x in range(2):
+            angle = self.aim_angle
+            bullets["players"].append(
+                Bullets.LaserDanmaku2(Fun.move_with_vel_angle(self.pos, dist, angle), angle + 180 * x, info))
+        Fun.play_sound("Betel 2")
+
+    if start_up_lag_handler(self, 120, key=cooldown_key):
+        self.free_var["Cooldown"][cooldown_key] += [20, 90, 150][len(self.health_bars)]
+        mod = 2
+        if len(self.health_bars) < 2:
+            mod = 4
+        self.free_var["Current attack"][cooldown_key] = [
+            "Bullet typhoon", "Sword swarm", "Seeker bullet",
+            "Burning bullet",  "Constellation"
+        ][random.randint(0, mod)]
+    #
+
+
+def betelgeuse_seeker_bullet(self, entities, bullets, cooldown_key="Startup lag 1"):
+    # Seeker bullet
+    #   Shoot bullets in a circle, after a delay all bullets toward the player
+    if start_up_lag_handler(self, 60, key=cooldown_key):
+        duration = 450
+        info = [4, duration, 8, 10, {"Colour": Fun.LIGHT_TEAL, "Bullet mod": [{"angle": "Player",
+                                                                                "Target time": duration - 80}]}]
+        for x in range(18):
+            angle = 20 * x
+            bullets["players"].append(Bullets.BulletDanmaku2([self.pos[0], self.pos[1]], angle, info))
+        Fun.play_sound("Betel 6")
+        self.free_var["Cooldown"][cooldown_key] += [20, 90, 150][len(self.health_bars)]
+        mod = 2
+        if len(self.health_bars) < 2:
+            mod = 4
+        self.free_var["Current attack"][cooldown_key] = ["Bullet typhoon", "Laser swipe", "Sword swarm",
+                                                         "Burning bullet",  "Constellation"][random.randint(0, mod)]
+    #
+
+
+def betelgeuse_burning_comet(self, entities, bullets, cooldown_key="Startup lag 1"):
+    # Burning Comet
+    #   Make a bunch of projectiles orbit Betelgeuse, after a bit all the projectiles are launch toward the player
+    if start_up_lag_handler(self, 120, key=cooldown_key):
+        duration = 600
+        for x in range(8):
+            angle = self.angle - 180 + (45 * x * {"Startup lag 1": 1, "Startup lag 2": -1}[cooldown_key])
+            info = [0, duration, 8, 15, {
+                "Rotation radius": 8, "Rotation angle start": angle, "Rotation deviation": 1,
+                "Rotation growth": 1, "Colour": Fun.TEAL,
+                "Bullet mod": [
+                    {"angle": "Player", "speed": 2, "Target time": duration - 120},
+                    {"Rotation growth": 0, "Target time": duration - 50},
+                ]
+            }]
+            bullets["players"].append(Bullets.BulletDanmaku3(self.pos, angle, info))
+
+        #
+        self.free_var["Cooldown"][cooldown_key] += [20, 90, 150][len(self.health_bars)]
+        mod = 2
+        if len(self.health_bars) < 2:
+            mod = 4
+        self.free_var["Current attack"][cooldown_key] = [
+            "Bullet typhoon", "Laser swipe", "Seeker bullet",
+            "Sword swarm",  "Constellation"
+        ][random.randint(0, mod)]
+        Fun.play_sound("Betel 5")
+    #
+
+
+def betelgeuse_constellation(self, entities, bullets, cooldown_key="Startup lag 1"):
+    # Constellation
+    #               Shoots lots of bullets who slow-downs in a wave pattern, 3 circles
+    if start_up_lag_handler(self, 120, key=cooldown_key):
+        self.free_var["Cooldown"][cooldown_key] += [20, 90, 150][len(self.health_bars)]
+        for wave in [1, 0.5]:
+            for x in range(18):
+                angle = x * 20 + 10 * wave
+                slowdown = (0.005 * (x % 3 + 1)) * wave
+                info = [1.5, 500 - random.randint(0, 60), 5, 10,
+                        {"Piercing": False, "Smoke": False, "Colour": Fun.DARK_TEAL, "Slowdown rate": slowdown}]
+                bullets["players"].append(Bullets.BulletSlowing([self.pos[0], self.pos[1]], angle, info))
+        Fun.play_sound("Betel 1")
+        mod = 2
+        if len(self.health_bars) < 2:
+            mod = 4
+        self.free_var["Current attack"][cooldown_key] = [
+            "Bullet typhoon", "Laser swipe", "Seeker bullet",
+            "Burning bullet",  "Sword swarm"
+        ][random.randint(0, mod)]
+    #
+
+
 def magician_power_grid(self, entities, level):
     base_pos = Fun.move_with_vel_angle(self.pos, 90, self.angle - 180)
     for y in [90, -90]:

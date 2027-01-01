@@ -208,6 +208,23 @@ def rigel_on_death(self, entities, level):
         Event.MissionEvent("Finishing", Event.trigger_on_for, False, [Event.change_scrolling_target], free_var={"Timer": 60 * 5, "Manual target": self.pos}))
 
 
+def betelgeuse_on_death(self, entities, bullets):
+    # Start a cutscene for her defeat animation
+
+    boss = Boss(bosses_repertory["Betelgeuse"], [self.pos[0], self.pos[0]], self.angle)
+    boss.act = hermit_act
+    boss.health = 1
+    boss.free_var.update({"Die when no cutscene": True})
+    boss.resistances = Fun.RESISTANCES_FUCKING_INVINCIBLE
+    boss.on_death = none
+    time = 800
+    boss.cutscene_mode = [{"stage": 0, "task": [["Look at", Fun.move_with_vel_angle(self.pos, 32, self.angle)],
+                                                ["Aim at", Fun.move_with_vel_angle(self.pos, 32, self.angle)]],
+                           "condition": ["Timer", time]}]
+    entities["enemies"].append(boss)
+    entities["particles"].append(Fun.BetelgeuseDeathParticle(self.pos, 1200))
+    # BetelgeuseDeathParticle
+
 
 def crab_on_death(self, entities, bullets):
     entities["particles"].append(Particles.RadioTransmission(Fun.SPRITE_RADIO_MAKOTO[5], ["Crab"], Fun.WHITE, 120))

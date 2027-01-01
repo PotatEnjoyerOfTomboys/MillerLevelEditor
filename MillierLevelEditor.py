@@ -44,30 +44,6 @@ import Main
 #     Anomaly   12
 #       Betelgeuse              .                           No major changes
 #     Tarot     29
-#       Curtis (Complete Tarot) .                           New
-#               Gun attacks
-#               Fool            Freeze projectiles, make them move gain
-#               Magician        ?
-#               Priestess       Disable player's weapons?
-#               Empress
-#               Emperor
-#               Hierophant      Gets activated in a later phase, give the extra effects to the support arcanas
-#               Lovers          A doppelgänger repeats the last gun attack made after a delay
-#               Chariot         Spiral swords, summon swords and an extra pattern
-#               Justice         Redirect bullets that are behind the player toward it
-#               Wheel           Randomly gives out buffs?
-#               Strength
-#               Hanged man      Sacrifice very little health to make a bunch of gun attacks in a row
-#               Death           Counters
-#               Temperance      Uses it whenever he runs out of armour, has a cooldown
-#               Devil           Summon one of the familiars
-#               Tower           Set up traps
-#               Star
-#               Moon
-#               Sun
-#               Jugement
-#               World
-# -     Magician                Misc                        Special attack "spell card"
 #       High Priestess          Misc                        Remove noise mechanic? give new patterns
 #       Empress & Emperor       Gang                        Empress affects speed instead of friction, Emperor uses chain for attacks
 #       Hierophant              CommieBots                  Deploys only "drones" and kamikazes. New attacks
@@ -87,6 +63,29 @@ import Main
 #       Star, Moon and Sun      Gang                        Maybe change Star's attack and changes to AI?
 #       Judgement               Misc                        No major changes
 #       The World               Zither                      Refine
+#       Curtis (Complete Tarot) .                           New
+#               Gun attacks
+#               Fool            Freeze projectiles, make them move gain
+#               Magician        ?
+#               Priestess       Disable player's weapons?
+#               Empress
+#               Emperor
+#               Hierophant      Gets activated in a later phase, give the extra effects to the support arcana
+#               Lovers          A doppelgänger repeats the last gun attack made after a delay
+#               Chariot         Spiral swords, summon swords and an extra pattern
+#               Justice         Redirect bullets that are behind the player toward it
+#               Wheel           Randomly gives out buffs?
+#               Strength
+#               Hanged man      Sacrifice very little health to make a bunch of gun attacks in a row
+#               Death           Counters
+#               Temperance      Uses it whenever he runs out of armour, has a cooldown
+#               Devil           Summon one of the familiars
+#               Tower           Set up traps
+#               Star
+#               Moon
+#               Sun
+#               Jugement
+#               World
 
 
 EMPTY_MAP_DATA = {"map": [],

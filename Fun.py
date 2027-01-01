@@ -997,6 +997,7 @@ TILE_SET_SEWERS_FLOOR = tile_set_creator(TILES_SEWERS.subsurface((192, 0, 96, 96
 
 
 # |Item sprites|--------------------------------------------------------------------------------------------------------
+SPRITE_WING = pg.image.load(os.path.join('Sprites/Effect/Wing.png')).convert_alpha()
 SPRITE_EMPTY = pg.image.load(os.path.join('Sprites/Weapon/Anime.png')).convert_alpha()
 # SPRITE_LEAF = pg.image.load(os.path.join('Sprites/Effect/Leaf.png')).convert_alpha()
 # SPRITE_LANDMINE = pg.image.load(os.path.join('Sprites/Items/Claymore.png')).convert_alpha()

@@ -1,9 +1,41 @@
 {
       "name": "AssFucks",
-      "events": {},
+      "events": {
+            "Ass": [
+                  "Ass",
+                  {
+                        "rects": [],
+                        "Conditions": "trigger_check_constant"
+                  },
+                  true,
+                  [
+                        "generic_event"
+                  ],
+                  {
+                        "Default Event Actions": [
+                              {
+                                    "Name": "ass",
+                                    "Type": "spawn",
+                                    "Class": "Entity",
+                                    "Pos": [
+                                          11,
+                                          8,
+                                          1,
+                                          1
+                                    ],
+                                    "Angle": 0,
+                                    "ID": "Nest Heavy Trooper",
+                                    "Team": "Enemies",
+                                    "Number of copies": 1.0
+                              }
+                        ]
+                  }
+            ]
+      },
       "free var": {},
       "Characters": [
             "Curtis",
-            "Lord"
+            "Lord",
+            "Agent Cardinal"
       ]
 }

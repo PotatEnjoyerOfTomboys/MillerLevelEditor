@@ -302,7 +302,7 @@ def make_checkpoint(entities, level, time_passed):
         "players": [  # Store health, armour, pos, weapons data, skills of the player
             player_checkpoint.health, player_checkpoint.armour, [player_checkpoint.pos[0], player_checkpoint.pos[1]],
             [[weapon_1_checkpoint, weapon_1_checkpoint.ammo, weapon_1_checkpoint.ammo_pool]],
-            [player_checkpoint.skills[0].name, player_checkpoint.skills[1].name]
+# s            [player_checkpoint.skills[0].name, player_checkpoint.skills[1].name]
         ], "items": [], "allies to add": [], "shadows": entities["shadows"],  # Straight up stores the shadows
     }
 
